@@ -1,0 +1,105 @@
+-- ==============================================================================
+-- PadelPro — schéma PostgreSQL 16 + données de test
+-- Exécuté automatiquement au premier démarrage du conteneur (volume vide).
+-- Pour le rejouer : docker compose down -v && docker compose up -d postgres
+-- ==============================================================================
+
+-- Terrains de padel proposés par le club.
+CREATE TABLE IF NOT EXISTS courts (
+    id            SERIAL PRIMARY KEY,
+    name          VARCHAR(100)  NOT NULL UNIQUE,
+    surface_type  VARCHAR(20)   NOT NULL DEFAULT 'Indoor'
+                  CHECK (surface_type IN ('Indoor', 'Outdoor', 'Panoramic')),
+    hourly_rate   NUMERIC(8,2)  NOT NULL CHECK (hourly_rate > 0),
+    is_active     BOOLEAN       NOT NULL DEFAULT TRUE,
+    image_url     VARCHAR(255)
+);
+
+-- Joueurs ; l'e-mail identifie le client lors d'une réservation publique.
+CREATE TABLE IF NOT EXISTS clients (
+    id          SERIAL PRIMARY KEY,
+    first_name  VARCHAR(100) NOT NULL,
+    last_name   VARCHAR(100) NOT NULL,
+    email       VARCHAR(150) NOT NULL UNIQUE,
+    phone       VARCHAR(30)  NOT NULL DEFAULT '',
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Codes promo gagnés (ex. tournoi) : utilisables une seule fois, par le gagnant uniquement.
+CREATE TABLE IF NOT EXISTS promo_codes (
+    id                SERIAL PRIMARY KEY,
+    code              VARCHAR(50)  NOT NULL UNIQUE,
+    discount_percent  NUMERIC(5,2) NOT NULL CHECK (discount_percent > 0 AND discount_percent <= 100),
+    winner_email      VARCHAR(150) NOT NULL,
+    is_used           BOOLEAN      NOT NULL DEFAULT FALSE
+);
+
+-- Réservations : un client, un terrain, un créneau, éventuellement un code promo.
+--   client supprimé  -> ses réservations sont supprimées (CASCADE)
+--   terrain supprimé -> refusé s'il a des réservations (RESTRICT)
+--   promo supprimée  -> la réservation garde son prix, promo_id passe à NULL (SET NULL)
+CREATE TABLE IF NOT EXISTS reservations (
+    id            SERIAL PRIMARY KEY,
+    client_id     INTEGER       NOT NULL REFERENCES clients(id)     ON DELETE CASCADE,
+    court_id      INTEGER       NOT NULL REFERENCES courts(id)      ON DELETE RESTRICT,
+    promo_id      INTEGER                REFERENCES promo_codes(id) ON DELETE SET NULL,
+    booking_date  DATE          NOT NULL,
+    start_time    TIME          NOT NULL,
+    end_time      TIME          NOT NULL,
+    total_price   NUMERIC(10,2) NOT NULL CHECK (total_price >= 0),
+    status        VARCHAR(20)   NOT NULL DEFAULT 'Pending'
+                  CHECK (status IN ('Pending', 'Confirmed', 'Cancelled', 'Completed')),
+    created_at    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (end_time > start_time)
+);
+
+-- Index utilisés par la détection de chevauchement (terrain + date) et l'historique client.
+CREATE INDEX IF NOT EXISTS idx_reservations_court_date ON reservations (court_id, booking_date);
+CREATE INDEX IF NOT EXISTS idx_reservations_client     ON reservations (client_id);
+
+-- ============================== Données de test ===============================
+
+INSERT INTO courts (name, surface_type, hourly_rate) VALUES
+('Court Alpha',   'Indoor',     80.00),
+('Court Bravo',   'Indoor',     80.00),
+('Court Charlie', 'Outdoor',    60.00),
+('Court Delta',   'Outdoor',    60.00),
+('Court Echo',    'Panoramic', 120.00),
+('Court Foxtrot', 'Panoramic', 120.00),
+('Court Golf',    'Indoor',     90.00);
+
+INSERT INTO clients (first_name, last_name, email, phone) VALUES
+('Ahmed',   'BEN ALI',  'ahmed.benali@email.com',     '+216 55 111 222'),
+('Fatma',   'TRABELSI', 'fatma.trabelsi@email.com',   '+216 55 333 444'),
+('Mohamed', 'GHARBI',   'mohamed.gharbi@email.com',   '+216 55 555 666'),
+('Amira',   'BOUAZIZI', 'amira.bouazizi@email.com',   '+216 55 777 888'),
+('Youssef', 'HAMMAMI',  'youssef.hammami@email.com',  '+216 55 999 000'),
+('Nour',    'JEBALI',   'nour.jebali@email.com',      '+216 56 111 222'),
+('Karim',   'OUESLATI', 'karim.oueslati@email.com',   '+216 56 333 444'),
+('Salma',   'KHELIFI',  'salma.khelifi@email.com',    '+216 56 555 666');
+
+INSERT INTO promo_codes (code, discount_percent, winner_email) VALUES
+('PADEL25',  25.00, 'ahmed.benali@email.com'),
+('WINNER50', 50.00, 'fatma.trabelsi@email.com'),
+('FIRST15',  15.00, 'mohamed.gharbi@email.com'),
+('VIP30',    30.00, 'amira.bouazizi@email.com');
+
+-- total_price = durée (h) × tarif horaire (aucune promo utilisée dans le seed)
+-- Dates relatives à CURRENT_DATE : la démo a toujours des réservations « aujourd'hui ».
+INSERT INTO reservations (client_id, court_id, booking_date, start_time, end_time, total_price, status) VALUES
+(1, 1, CURRENT_DATE,      '09:00', '11:00', 160.00, 'Confirmed'),
+(2, 2, CURRENT_DATE,      '10:00', '12:00', 160.00, 'Pending'),
+(3, 3, CURRENT_DATE,      '14:00', '16:00', 120.00, 'Confirmed'),
+(4, 5, CURRENT_DATE,      '16:00', '18:00', 240.00, 'Pending'),
+(5, 1, CURRENT_DATE - 1,  '09:00', '11:00', 160.00, 'Completed'),
+(6, 4, CURRENT_DATE - 1,  '11:00', '13:00', 120.00, 'Completed'),
+(7, 6, CURRENT_DATE - 2,  '15:00', '17:00', 240.00, 'Cancelled'),
+(8, 7, CURRENT_DATE + 1,  '10:00', '12:00', 180.00, 'Confirmed'),
+(1, 2, CURRENT_DATE - 7,  '18:00', '19:30', 120.00, 'Completed'),
+(1, 3, CURRENT_DATE - 14, '18:00', '20:00', 120.00, 'Completed'),
+(7, 1, CURRENT_DATE - 10, '20:00', '21:00',  80.00, 'Cancelled'),
+(7, 5, CURRENT_DATE + 3,  '19:00', '21:00', 240.00, 'Pending'),
+(1, 2, CURRENT_DATE + 1,  '18:00', '20:00', 160.00, 'Pending');
+
+-- Les 3 dernières réservations « Pending » (#2, #12, #13) donnent trois niveaux de score
+-- différents pour la démo : #13 HAUTE (80), #2 MOYENNE (70), #12 BASSE (45).
