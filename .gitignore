@@ -1,0 +1,37 @@
+# ==============================================================================
+# PadelPro — fichiers à ne jamais versionner
+# ==============================================================================
+
+# --- Secrets / environnement (on garde uniquement le modèle .env.example) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+coverage/
+htmlcov/
+*.egg-info/
+
+# --- Node / Vite ---
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Logs ---
+*.log
+npm-debug.log*

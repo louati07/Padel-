@@ -1,0 +1,6 @@
+# Fins de ligne LF dans le dépôt et dans les conteneurs Docker (Linux),
+# même quand l'équipe travaille sous Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
