@@ -1,0 +1,41 @@
+# Lance les tests et le build à chaque push et à chaque Pull Request.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Tests du service de scoring
+        working-directory: ai_service
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -v
+
+      - name: Tests du backend (sans base de données)
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -v
+
+      - name: Installer Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Build du frontend (vérifie aussi les types TypeScript)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
