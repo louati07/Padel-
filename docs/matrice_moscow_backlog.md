@@ -1,0 +1,31 @@
+# Matrice MoSCoW et backlog — PadelPro
+
+Règle d'équipe : toutes les stories **MUST** et **SHOULD** sont livrées. Les **COULD** ne
+sont commencées que lorsque tout le reste est terminé et testé.
+
+| Priorité | ID | User story | Critère de réussite |
+| --- | --- | --- | --- |
+| MUST | US-01 | En tant que joueur, je vois la liste des terrains actifs avec leur surface et leur tarif horaire. | La page Terrains se charge depuis `GET /api/courts?active=true`. |
+| MUST | US-02 | En tant que joueur, je réserve un terrain (nom, e-mail, téléphone, terrain, date, début, fin, code promo facultatif). | `POST /api/bookings` → 201, le prix est affiché, la ligne apparaît dans le tableau staff sans recharger la page. |
+| MUST | US-03 | En tant que staff, je liste, filtre, modifie, confirme, annule et supprime les réservations. | CRUD complet + transitions `PATCH` fonctionnelles depuis l'interface. |
+| MUST | US-04 | En tant que staff, je crée, modifie et supprime des terrains et des clients. | CRUD complet depuis l'interface. |
+| MUST | US-05 | En tant que staff, je vois un **score de priorité de confirmation (0–100)** avec une recommandation pour chaque réservation en attente. | Badge de score dans le tableau des réservations, calculé par le service de scoring. |
+| SHOULD | US-06 | En tant que staff, je gère les codes promo (liste, création, marquer utilisé / disponible, suppression). | La page Codes promo fonctionne. |
+| SHOULD | US-07 | En tant que staff, je vois un tableau de bord (réservations du jour, chiffre d'affaires du jour et du mois, terrains actifs, clients). | `GET /api/stats/dashboard` + page Tableau de bord. |
+| SHOULD | US-08 | Les saisies invalides affichent des erreurs claires (champs en rouge + message de l'API). | Les messages 400 / 409 / 422 sont affichés. |
+| COULD | US-09 | Connexion staff (jeton simple) avec les rôles SuperAdmin / Réceptionniste. | Seulement si tout ce qui précède est terminé et vert. |
+| COULD | US-10 | L'URL d'image du terrain est affichée sur les cartes. | La colonne `image_url` est affichée. |
+| WON'T | US-11 | Formulaire de contact avec envoi d'e-mail SMTP. | Exclu (nécessite des secrets, aucun intérêt pour l'évaluation). |
+| WON'T | US-12 | Paiement en ligne, application mobile, chat temps réel, téléversement d'images. | Exclu. |
+
+## Découpage prévisionnel par séance
+
+| Séance | Branche | Livrable démontré à l'audit |
+| --- | --- | --- |
+| S1 | `feature/s1-cadrage` | Sujet, 3 Must Have, choix de stack, dépôt avec README et `.gitignore`. |
+| S2 | `feature/s2-database` | `init.sql`, PostgreSQL sous Docker, `SELECT` en direct. |
+| S3 | `feature/s3-scoring-service` | Service de scoring + tests, démo Swagger (cas nominal 65, cas limite 20). |
+| S4 | `feature/s4-backend-api` | API REST en couches, GET/POST en direct, persistance prouvée. |
+| S5 | `feature/s5-frontend` | SPA React, ajout d'une réservation sans rechargement. |
+| S6 | `feature/s6-tests` | Tests AAA verts, historique Git et PR. |
+| S7 | `feature/s7-docker-final` | `docker compose up --build`, README complet, soutenance. |
