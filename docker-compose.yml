@@ -1,5 +1,6 @@
-# Phase 2 : uniquement la base de données.
-# Les variables viennent du fichier .env (copié depuis .env.example).
+# PadelPro — lancement complet en une commande :
+#   cp .env.example .env      (puis choisir un DB_PASSWORD)
+#   docker compose up --build
 # ${VAR:?message} arrête docker compose si la variable manque : aucun mot de passe par défaut.
 services:
   postgres:
@@ -14,13 +15,55 @@ services:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # init.sql n'est exécuté que si le volume pgdata est vide
+      # init.sql n'est exécuté que si le volume pgdata est vide (docker compose down -v pour le rejouer)
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  ai-service:
+    build: ./ai_service
+    container_name: padelpro_ai
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: padelpro_api
+    restart: unless-stopped
+    environment:
+      # Dans le réseau Docker, on joint les autres conteneurs par leur NOM de service (pas localhost)
+      DATABASE_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      AI_SERVICE_URL: http://ai-service:8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200,http://localhost:3000}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy # attend que PostgreSQL accepte les connexions
+      ai-service:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Le navigateur tourne sur la machine hôte : il appelle l'API via le port publié 8080
+        VITE_API_URL: http://localhost:8080
+    container_name: padelpro_ui
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
 
 volumes:
   pgdata:
