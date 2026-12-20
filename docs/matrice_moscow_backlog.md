@@ -18,10 +18,13 @@ sont commencées que lorsque tout le reste est terminé et testé.
 | COULD | US-13 | En tant que visiteur, j'envoie un message depuis la page Contact ; le staff le lit et le supprime dans l'espace staff. | `POST /api/contact-messages` → 201, page Messages. Aucun e-mail envoyé. | ✅ |
 | COULD | US-14 | En tant que joueur, je retrouve le design du site d'origine : accueil, terrains (filtres, fiche), réservation par étapes, à propos, contact. | Pages publiques avec en-tête et pied de page communs. | ✅ |
 | COULD | US-15 | En tant que staff, j'ouvre la fiche détaillée d'une réservation et je vois le planning du jour et la répartition du mois par statut. | Page `/admin/reservations/{id}` + tableau de bord complété. | ✅ |
+| COULD | US-16 | En tant que joueur, je consulte la boutique du club (raquettes, balles, grips, sacs, accessoires) avec le prix et la disponibilité ; en tant que staff, je gère les articles et j'enregistre les ventes et les livraisons. | Page `/shop` (filtres par rayon, fiche article, « Réserver cet article » → Contact) ; page staff Boutique : le SuperAdmin crée, modifie, masque et supprime ; les deux rôles changent le stock. Stock jamais négatif (409). | ✅ |
+| COULD | US-17 | En tant que staff, je vois les « Top fans » : les clients qui viennent le plus souvent. | `GET /api/stats/top-clients` : classement par nombre de venues confirmées ou terminées, puis par montant dépensé ; carte au tableau de bord avec lien vers leurs réservations. | ✅ |
+| COULD | US-18 | En tant que staff, j'utilise une interface plus claire : actions en icônes explicites, terrains présentés en grandes cartes avec photo. | Chaque icône a une infobulle et un libellé lu par les lecteurs d'écran, une couleur = un sens (vert confirmer, orange annuler/fermer, rouge supprimer), une légende, confirmation avant d'annuler. Page Terrains staff en cartes comme la page publique. | ✅ |
 | WON'T | US-11 | Formulaire de contact avec envoi d'e-mail SMTP. | Exclu (nécessite des secrets, aucun intérêt pour l'évaluation). US-13 enregistre le message sans l'envoyer. | — |
-| WON'T | US-12 | Paiement en ligne, application mobile, chat temps réel, téléversement d'images. | Exclu. | — |
+| WON'T | US-12 | Paiement en ligne (réservations et boutique), application mobile, chat temps réel, téléversement d'images. | Exclu. La boutique (US-16) se paie à l'accueil du club. | — |
 
-US-13 à US-15 ont été ajoutées après la séance 7, une fois toutes les MUST et SHOULD livrées.
+US-13 à US-18 ont été ajoutées après la séance 7, une fois toutes les MUST et SHOULD livrées.
 
 ## Découpage prévisionnel par séance
 
@@ -36,3 +39,4 @@ US-13 à US-15 ont été ajoutées après la séance 7, une fois toutes les MUST
 | S7 | `feature/s7-docker-final` | `docker compose up --build`, README complet, soutenance. |
 | Après S7 | `feature/ui-legacy-design` | US-13, US-14, US-15 : design d'origine, page Contact, fiche réservation. |
 | Après S7 | `feature/staff-auth` | US-09 : connexion du staff, rôles, gestion des comptes. |
+| Après S7 | `feature/shop-and-staff-ux` | US-16, US-17, US-18 : boutique, top fans, actions en icônes et terrains en cartes. |

@@ -58,12 +58,12 @@ Se connecter à l'espace staff avec `ADMIN_USERNAME` / `ADMIN_PASSWORD` du `.env
 | Temps | Action | Ce qu'on dit |
 | --- | --- | --- |
 | 0:00 | Ouvrir **Réservations** (espace staff) | « Voici les réservations de la base. En attente, chaque ligne a un badge de priorité calculé par le micro-service. » |
-| 0:20 | Montrer les badges #13 **HAUTE · 80**, #2 **MOYENNE · 70**, #12 **BASSE · 45**, cliquer « Détails » sur #13 | « Ahmed a 2 réservations terminées (+10), c'est demain (+15), 2 h (+5) : 80. Karim a 2 annulations (−20) : 45, il faut l'appeler. » |
+| 0:20 | Montrer les badges #13 **HAUTE · 80**, #2 **MOYENNE · 70**, #12 **BASSE · 45**, cliquer l'icône œil (« Détail ») sur #13 | « Ahmed a 2 réservations terminées (+10), c'est demain (+15), 2 h (+5) : 80. Karim a 2 annulations (−20) : 45, il faut l'appeler. » |
 | 1:00 | Aller sur **Réserver** : Ahmed / Ben Ali / ahmed.benali@email.com, Court Alpha, demain + 1 jour, 18:00–20:00, code `PADEL25` | « Le prix estimé s'affiche en direct : 2 h × 80 = 160 TND. » |
 | 1:30 | Cliquer **Réserver** | « 201 Created : la remise de 25 % est appliquée côté serveur, 120 TND, et le code est maintenant marqué utilisé. » |
 | 1:50 | Retourner sur **Réservations** | « La nouvelle ligne apparaît avec son prix remisé et son badge. » |
 | 2:10 | Refaire la même réservation (même terrain, même créneau) | « Le backend détecte le chevauchement : 409, créneau déjà réservé, les champs passent en rouge. » |
-| 2:35 | Cliquer **Confirmer** sur une réservation en attente | « PATCH du statut : la ligne passe en Confirmée sans recharger la page. » |
+| 2:35 | Cliquer l'icône verte ✓ (**Confirmer**) sur une réservation en attente | « PATCH du statut : la ligne passe en Confirmée sans recharger la page. » |
 | 2:50 | (Bonus) Ouvrir http://localhost:8080/docs | « Toutes les routes sont documentées dans Swagger. » |
 
 Plan B si le réseau ou Docker pose problème : montrer les captures de `docs/screenshots/`.
@@ -84,3 +84,5 @@ Plan B si le réseau ou Docker pose problème : montrer les captures de `docs/sc
 | Comment sont stockés les mots de passe du staff ? | Jamais en clair : seulement un hachage **bcrypt** (salé et lent exprès). À la connexion, on compare avec `bcrypt.checkpw`. Le premier compte est créé au démarrage depuis le `.env`, donc aucun mot de passe n'est dans Git. |
 | Cacher un bouton suffit-il pour protéger une action ? | Non : le frontend cache les boutons pour le confort, mais c'est l'API qui contrôle. Chaque route staff vérifie le jeton (401) et le rôle (403), même appelée sans l'interface. |
 | Comment avez-vous choisi les coefficients ? | 50 = client neutre ; une annulation coûte un créneau au club, elle pèse donc le double d'une réservation terminée ; l'urgence compte car un créneau proche non confirmé est perdu ; les plafonds évitent qu'un seul critère écrase les autres. |
+| Comment empêchez-vous de vendre un article qui n'est plus en stock ? | Trois protections : l'API refuse si le stock deviendrait négatif (409) ; elle lit l'article avec `SELECT … FOR UPDATE`, donc deux ventes simultanées passent l'une après l'autre ; et la contrainte `CHECK (stock >= 0)` de la table bloque en dernier recours. |
+| Pourquoi des icônes plutôt que des boutons texte dans les tableaux ? | Cinq boutons texte par ligne débordaient du tableau. Les icônes gardent la ligne lisible, mais chacune a une infobulle, un libellé pour les lecteurs d'écran, une couleur qui a toujours le même sens et une légende ; les actions risquées demandent une confirmation. |

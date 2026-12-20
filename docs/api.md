@@ -25,8 +25,8 @@
 | 400 | Règle métier non respectée | Fin avant début (R1), code promo invalide (R5/R11), terrain inactif (R10), date passée (R12), supprimer son propre compte staff |
 | 401 | Non connecté | Route staff sans jeton, jeton expiré ou déconnecté, identifiant ou mot de passe incorrect |
 | 403 | Connecté mais pas autorisé | Un réceptionniste appelle une route réservée au SuperAdmin |
-| 404 | Ressource introuvable | Terrain, client, réservation, code, message ou compte inconnu |
-| 409 | Conflit | Créneau déjà réservé (R2), transition de statut impossible (R8), terrain avec réservations (R13), doublon (R14) |
+| 404 | Ressource introuvable | Terrain, client, réservation, code, message, article ou compte inconnu |
+| 409 | Conflit | Créneau déjà réservé (R2), transition de statut impossible (R8), terrain avec réservations (R13), doublon (R14), stock insuffisant (boutique) |
 | 422 | Données invalides (validation Pydantic automatique) | E-mail mal formé, champ manquant |
 | 503 | Service de scoring indisponible | `GET /api/reservations/{id}/score` quand `ai-service` est arrêté |
 
@@ -46,9 +46,9 @@ Le site public n'a pas besoin de connexion.
 
 | Accès | Routes |
 | --- | --- |
-| Public | `GET /api/courts`, `GET /api/courts/{id}`, `POST /api/bookings`, `POST /api/contact-messages`, `GET /api/health`, `POST /api/auth/login` |
-| Staff connecté (les deux rôles) | `/api/reservations` (sauf `DELETE`), `/api/clients`, `GET /api/stats/dashboard`, `GET` et `DELETE /api/contact-messages`, `GET /api/auth/me`, `POST /api/auth/logout` |
-| SuperAdmin seulement | `POST/PUT/DELETE /api/courts`, `DELETE /api/reservations/{id}`, `/api/promo-codes`, `/api/admins` |
+| Public | `GET /api/courts`, `GET /api/courts/{id}`, `GET /api/products`, `GET /api/products/{id}`, `POST /api/bookings`, `POST /api/contact-messages`, `GET /api/health`, `POST /api/auth/login` |
+| Staff connecté (les deux rôles) | `/api/reservations` (sauf `DELETE`), `/api/clients`, `GET /api/stats/dashboard`, `GET /api/stats/top-clients`, `PATCH /api/products/{id}/stock`, `GET` et `DELETE /api/contact-messages`, `GET /api/auth/me`, `POST /api/auth/logout` |
+| SuperAdmin seulement | `POST/PUT/DELETE /api/courts`, `POST/PUT/DELETE /api/products`, `DELETE /api/reservations/{id}`, `/api/promo-codes`, `/api/admins` |
 
 Fonctionnement :
 
@@ -354,7 +354,59 @@ DELETE /api/promo-codes/5
 → 204
 ```
 
-## Statistiques — `GET /api/stats/dashboard`
+## Boutique — `/api/products`
+
+Catalogue du club (US-16) : lecture publique ; création, modification et suppression réservées au
+SuperAdmin ; **les deux rôles** enregistrent les ventes et les livraisons (`PATCH …/stock`).
+Pas de commande ni de paiement en ligne : l'article est payé et retiré à l'accueil.
+
+Objet `Product` : `{id, name, category: "Racket"|"Balls"|"Grip"|"Bag"|"Accessory", description, price, stock, is_active, image_url}`.
+
+| Méthode | Chemin | Accès | Corps / paramètres | Succès | Erreurs |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/api/products` | public | `?active=true` (facultatif : articles visibles sur le site) | 200 `Product[]` triés par rayon puis prix | — |
+| GET | `/api/products/{id}` | public | — | 200 `Product` | 404 |
+| POST | `/api/products` | SuperAdmin | `{name, category, description (≤ 500), price (> 0), stock (≥ 0), is_active, image_url}` | 201 `Product` | 401, 403, 409 nom déjà pris, 422 |
+| PUT | `/api/products/{id}` | SuperAdmin | tous les champs | 200 `Product` | 401, 403, 404, 409, 422 |
+| PATCH | `/api/products/{id}/stock` | staff | `{"quantity": n}` : négatif = vente, positif = livraison (−1000 à 1000, jamais 0) | 200 `Product` | 401, 404, 409 stock insuffisant, 422 |
+| DELETE | `/api/products/{id}` | SuperAdmin | — | 204 | 401, 403, 404 |
+
+`image_url` est facultatif : un chemin du site (`/images/store/…`) ou une adresse `http(s)://`
+(une adresse `javascript:` est refusée, 422). Pour changer le stock, l'API verrouille la ligne
+(`SELECT … FOR UPDATE`) : deux ventes en même temps ne peuvent pas faire passer le stock sous 0.
+
+```http
+GET /api/products/4
+→ 200 {"id":4,"name":"Tube de 3 balles Pro","category":"Balls","description":"Balles pressurisées, homologuées pour la compétition.",
+       "price":25.0,"stock":40,"is_active":true,"image_url":"/images/store/balls-tube.svg"}
+
+POST /api/products   (sans jeton)
+→ 401 {"detail":"Connexion requise."}
+
+POST /api/products
+{"name":"Casquette PadelPro","category":"Accessory","description":"Casquette respirante.","price":35,"stock":6,"is_active":true,"image_url":null}
+→ 201 {"id":14,"name":"Casquette PadelPro","category":"Accessory","description":"Casquette respirante.","price":35.0,"stock":6,"is_active":true,"image_url":null}
+
+POST /api/products   (même nom)
+→ 409 {"detail":"Un article nommé « Casquette PadelPro » existe déjà."}
+
+PATCH /api/products/14/stock   {"quantity":-2}      (vente de 2 casquettes)
+→ 200 {..."stock":4...}
+
+PATCH /api/products/14/stock   {"quantity":10}      (livraison)
+→ 200 {..."stock":14...}
+
+PATCH /api/products/14/stock   {"quantity":-50}
+→ 409 {"detail":"Stock insuffisant : il reste 14 article(s) « Casquette PadelPro »."}
+
+PATCH /api/products/5/stock    {"quantity":-1}
+→ 409 {"detail":"« Pack de 4 tubes de balles » est en rupture de stock."}
+
+DELETE /api/products/14
+→ 204
+```
+
+## Statistiques — `/api/stats`
 
 Accès : staff connecté.
 
@@ -371,6 +423,30 @@ GET /api/stats/dashboard
                       {"date":"2026-12-17","count":0},{"date":"2026-12-18","count":1},{"date":"2026-12-19","count":2},
                       {"date":"2026-12-20","count":4}],
        "month_by_status":{"Pending":4,"Confirmed":3,"Cancelled":2,"Completed":4}}
+```
+
+### `GET /api/stats/top-clients` — les « Top fans » (US-17)
+
+Classement des clients qui viennent le plus souvent. Seules les réservations `Confirmed` et
+`Completed` comptent (une réservation annulée ou en attente n'est pas une venue). Tri : nombre de
+venues, puis montant dépensé, puis nom. `?limit=` va de 1 à 20 (5 par défaut).
+
+| Champ | Signification |
+| --- | --- |
+| `visits` | Nombre de réservations confirmées ou terminées |
+| `hours_played` | Total des heures réservées |
+| `total_spent` | Total payé (TND, remises incluses) |
+| `last_booking_date` | Date du dernier créneau |
+
+```http
+GET /api/stats/top-clients?limit=3
+→ 200 [{"client_id":1,"first_name":"Ahmed","last_name":"BEN ALI","email":"ahmed.benali@email.com","phone":"+216 55 111 222",
+        "visits":3,"hours_played":5.5,"total_spent":400.0,"last_booking_date":"2026-12-20"},
+       {"client_id":8,"first_name":"Salma","last_name":"KHELIFI",...,"visits":1,"hours_played":2.0,"total_spent":180.0,"last_booking_date":"2026-12-21"},
+       {"client_id":5,"first_name":"Youssef","last_name":"HAMMAMI",...,"visits":1,"hours_played":2.0,"total_spent":160.0,"last_booking_date":"2026-12-19"}]
+
+GET /api/stats/top-clients?limit=50
+→ 422 (limit doit être ≤ 20)
 ```
 
 ## Messages de contact — `/api/contact-messages`

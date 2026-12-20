@@ -58,7 +58,10 @@ et sorties. Détails, diagrammes de séquence et explication de CORS : [docs/arc
 | COULD | Page Contact : messages enregistrés et lus dans l'espace staff | ✅ |
 | COULD | Design du site d'origine : accueil, terrains (filtres, fiche), réservation par étapes, à propos | ✅ |
 | COULD | Fiche détaillée d'une réservation, planning du jour, répartition du mois par statut | ✅ |
-| WON'T | Envoi d'e-mails (SMTP), paiement en ligne, application mobile | — |
+| COULD | Boutique (raquettes, balles, grips, sacs, accessoires) : catalogue public, gestion des articles et du stock par le staff | ✅ |
+| COULD | « Top fans » : classement des clients les plus fidèles au tableau de bord | ✅ |
+| COULD | Espace staff : actions en icônes avec infobulles, terrains présentés en cartes avec photo | ✅ |
+| WON'T | Envoi d'e-mails (SMTP), paiement en ligne (y compris pour la boutique), application mobile | — |
 
 Backlog complet : [docs/matrice_moscow_backlog.md](docs/matrice_moscow_backlog.md).
 
@@ -131,7 +134,7 @@ npm run dev
 
 ```bash
 cd ai_service && python -m pytest -v     # 18 tests de la formule de score
-cd backend && python -m pytest -v        # 55 tests : prix, règles métier, routes HTTP, connexion et rôles
+cd backend && python -m pytest -v        # 72 tests : prix, règles métier, routes HTTP, connexion et rôles, boutique, top clients
 cd frontend && npm run build             # vérification stricte des types TypeScript + build
 ```
 
@@ -154,7 +157,8 @@ Les routes du staff demandent l'en-tête `Authorization: Bearer <jeton>` (obtenu
 | Réservations | `GET/POST /api/reservations` · `GET/PUT/DELETE /api/reservations/{id}` · `PATCH /api/reservations/{id}/status` · `GET /api/reservations/{id}/score` |
 | Réservation publique | `POST /api/bookings` |
 | Codes promo | `GET/POST /api/promo-codes` · `PATCH/DELETE /api/promo-codes/{id}` |
-| Statistiques | `GET /api/stats/dashboard` |
+| Boutique | `GET /api/products` (public) · `GET /api/products/{id}` (public) · `POST /api/products` · `PUT/DELETE /api/products/{id}` · `PATCH /api/products/{id}/stock` |
+| Statistiques | `GET /api/stats/dashboard` · `GET /api/stats/top-clients` |
 | Messages de contact | `POST /api/contact-messages` (public) · `GET /api/contact-messages` · `DELETE /api/contact-messages/{id}` |
 | Connexion | `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me` |
 | Comptes staff | `GET/POST /api/admins` · `PUT/DELETE /api/admins/{id}` |
@@ -162,7 +166,7 @@ Les routes du staff demandent l'en-tête `Authorization: Bearer <jeton>` (obtenu
 
 Codes HTTP : 200, 201 (création), 204 (suppression), 400 (règle métier), 401 (non connecté),
 403 (rôle insuffisant), 404, 409 (conflit : créneau déjà pris, transition de statut impossible,
-doublon), 422 (validation), 503 (scoring indisponible).
+doublon, stock insuffisant), 422 (validation), 503 (scoring indisponible).
 
 ## Score de priorité de confirmation
 
@@ -215,7 +219,13 @@ padelpro-federateur/
   du navigateur. Perspectives : limiter les essais de connexion, cookie `HttpOnly`.
 - Les messages de contact sont enregistrés mais **aucun e-mail n'est envoyé** ; le staff répond
   depuis sa propre messagerie (lien « Répondre »).
-- Pas de paiement en ligne ni d'envoi de SMS (hors périmètre).
+- Pas de paiement en ligne ni d'envoi de SMS (hors périmètre). La **boutique** est un catalogue :
+  le client voit les prix et le stock, puis demande l'article via la page Contact et le paie à
+  l'accueil ; le staff enregistre la vente (stock − 1). Perspective : commandes « click & collect ».
+- Le classement « Top fans » ne compte que les réservations confirmées ou terminées ; avec les
+  13 réservations de démonstration il reste court (un client à 3 venues, les autres à 1).
+- Les illustrations de la boutique (`frontend/public/images/store/`) sont des dessins SVG
+  originaux, sans marque réelle.
 - Les **photos** (`frontend/public/images/`) et les textes de présentation viennent du projet
   d'origine ; leurs droits d'utilisation sont à vérifier avant toute mise en ligne publique.
   Les noms de l'équipe sur la page « À propos » sont fictifs.

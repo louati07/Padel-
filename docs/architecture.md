@@ -222,17 +222,34 @@ origines. Les en-têtes sont autorisés, dont `Authorization` qui transporte le 
 | `src/models/` | Types TypeScript identiques aux schémas JSON de l'API |
 | `src/services/` | `apiClient.ts` est **le seul fichier qui appelle `fetch`** (il ajoute le jeton du staff) ; un service par ressource (`courtService`, `reservationService`, `authService`…) ; `tokenStorage.ts` garde le jeton |
 | `src/auth/` | `AuthContext` : compte connecté, `login()`, `logout()`, partagés par toutes les pages |
-| `src/components/` | Mises en page `SiteLayout` (en-tête + pied de page du site public) et `AdminLayout` (barre latérale du staff) ; `RequireAuth` (garde des routes `/admin`) ; `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog`, `Icon`, `CountUp` |
+| `src/components/` | Mises en page `SiteLayout` (en-tête + pied de page du site public) et `AdminLayout` (barre latérale du staff) ; `RequireAuth` (garde des routes `/admin`) ; `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog`, `Modal`, `Icon`, `IconButton`, `CountUp`, `TopClientsCard` |
 | `src/pages/` | Une page par route ; `pages/admin/` pour l'espace staff |
 | `src/hooks/` | `useScrollReveal` : apparition des sections au défilement |
-| `src/styles/` | Thème sombre et feuilles de style reprises du site d'origine (`site`, `home`, `courts`, `booking`, `about`, `contact`, `admin`) + `app.css` pour les éléments propres à cette version |
+| `src/styles/` | Thème sombre et feuilles de style reprises du site d'origine (`site`, `home`, `courts`, `booking`, `about`, `contact`, `admin`) + `shop.css` (boutique) et `app.css` pour les éléments propres à cette version |
 
-Routes : le site public (`/`, `/courts`, `/booking`, `/about`, `/contact`) est rendu dans
+Routes : le site public (`/`, `/courts`, `/shop`, `/booking`, `/about`, `/contact`) est rendu dans
 `SiteLayout`. L'espace staff (`/admin/...`) est entouré de `RequireAuth` : sans compte connecté,
 l'utilisateur est envoyé vers `/admin/login`, puis ramené à la page demandée. Les pages
 `promo-codes` et `staff` exigent en plus le rôle SuperAdmin ; un réceptionniste ne voit pas leurs
-liens et voit les terrains en lecture seule. Ces contrôles côté navigateur ne servent qu'au
-confort : la vraie protection est faite par l'API (401 / 403).
+liens et voit les terrains en lecture seule. Dans la page Boutique, il enregistre les ventes et
+les livraisons (boutons − / +) mais ne crée ni ne modifie d'article. Ces contrôles côté navigateur
+ne servent qu'au confort : la vraie protection est faite par l'API (401 / 403).
+
+Règles d'interface de l'espace staff (US-18) :
+
+- **Actions en icônes** (`IconButton`) : chaque icône a un `aria-label` (lu par les lecteurs
+  d'écran) et une infobulle au survol ou au clavier ; une légende est affichée au-dessus du
+  tableau des réservations.
+- **Une couleur = un sens** : vert pour confirmer ou ouvrir, violet pour terminer, orange pour
+  annuler, fermer ou désactiver, rouge pour supprimer, gris pour voir ou modifier.
+- **Emplacements fixes** : une action absente laisse un espace vide (`IconSlot`), donc chaque
+  icône reste dans la même colonne d'une ligne à l'autre ; la colonne Actions reste visible
+  quand le tableau défile sur petit écran.
+- **Zones de clic** de 36 px (44 px sur écran tactile) et contour visible au clavier (`:focus-visible`).
+- **Actions risquées confirmées** : annuler une réservation ou supprimer quoi que ce soit ouvre
+  une boîte de confirmation dont le bouton sûr (« Garder… ») a le focus ; Échap annule.
+- **Formulaires dans une fenêtre** (`Modal`) : Échap ferme, le premier champ reçoit le focus,
+  puis le focus revient au bouton qui l'a ouverte.
 
 Les pages appellent les services, jamais `fetch` directement. Les erreurs de l'API
 (`{"detail": "..."}`) sont transformées en `ApiError` et affichées en français ; les champs

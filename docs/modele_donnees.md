@@ -74,6 +74,24 @@ chevauchement ; `idx_reservations_client (client_id)` accélère l'historique d'
 
 Table indépendante : un message n'est pas lié à un client (on peut écrire sans avoir réservé).
 
+### `products` — articles de la boutique (US-16)
+
+| Champ | Type SQL | Contraintes | Description |
+| --- | --- | --- | --- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identifiant de l'article |
+| `name` | `VARCHAR(120)` | `NOT NULL`, `UNIQUE` | Nom affiché (ex. « Tube de 3 balles Pro ») |
+| `category` | `VARCHAR(20)` | `NOT NULL`, `CHECK IN ('Racket','Balls','Grip','Bag','Accessory')` | Rayon : raquettes, balles, grips, sacs, accessoires |
+| `description` | `VARCHAR(500)` | `NOT NULL`, défaut `''` | Courte description |
+| `price` | `NUMERIC(8,2)` | `NOT NULL`, `CHECK (price > 0)` | Prix de vente en TND |
+| `stock` | `INTEGER` | `NOT NULL`, défaut `0`, `CHECK (stock >= 0)` | Quantité en magasin ; 0 = rupture |
+| `is_active` | `BOOLEAN` | `NOT NULL`, défaut `TRUE` | `FALSE` = masqué du site public (l'article reste dans l'espace staff) |
+| `image_url` | `VARCHAR(255)` | facultatif | Chemin d'une illustration (`/images/store/…svg`) ou adresse `http(s)://` |
+
+Table indépendante : la boutique est un **catalogue** (pas de commande ni de paiement en ligne).
+Le staff enregistre une vente ou une livraison avec `PATCH /api/products/{id}/stock` ; l'API
+verrouille la ligne (`SELECT … FOR UPDATE`) et la contrainte `stock >= 0` empêche de vendre un
+article absent, même si deux réceptionnistes cliquent en même temps.
+
 ### `admins` — comptes du personnel (US-09)
 
 | Champ | Type SQL | Contraintes | Description |
@@ -174,11 +192,23 @@ erDiagram
         text message
         timestamp created_at
     }
+    PRODUCTS {
+        int id PK
+        varchar name UK
+        varchar category
+        varchar description
+        numeric price
+        int stock
+        boolean is_active
+        varchar image_url
+    }
 ```
 
 ## 4. Données de test
 
-7 terrains, 8 clients, 4 codes promo, 13 réservations et 2 messages de contact (aucun compte staff). Les dates sont **relatives à
+7 terrains, 8 clients, 4 codes promo, 13 réservations, 2 messages de contact et 13 articles de
+boutique (aucun compte staff). Parmi les articles, le « Pack de 4 tubes de balles » est en rupture
+(stock 0) et deux sont en stock bas (≤ 3), pour montrer les alertes de l'espace staff. Les dates sont **relatives à
 `CURRENT_DATE`** : la démo a toujours des réservations « aujourd'hui », quel que soit le jour
 de la soutenance. Les réservations en attente #13, #2 et #12 donnent trois niveaux de score
 différents (HAUTE, MOYENNE, BASSE), voir [algorithme_scoring.md](algorithme_scoring.md).
