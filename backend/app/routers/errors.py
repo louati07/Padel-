@@ -7,13 +7,17 @@ from app.exceptions import (
     BusinessRuleError,
     ConflictError,
     DomainError,
+    ForbiddenError,
     NotFoundError,
     ScoringUnavailableError,
+    UnauthorizedError,
 )
 
 STATUS_BY_ERROR = {
     NotFoundError: 404,
     BusinessRuleError: 400,
+    UnauthorizedError: 401,
+    ForbiddenError: 403,
     ConflictError: 409,
     ScoringUnavailableError: 503,
 }
@@ -21,6 +25,8 @@ STATUS_BY_ERROR = {
 # Shown in Swagger next to each route
 ERROR_RESPONSES = {
     400: {"description": "Règle métier non respectée"},
+    401: {"description": "Non connecté ou session expirée"},
+    403: {"description": "Action réservée au SuperAdmin"},
     404: {"description": "Ressource introuvable"},
     409: {"description": "Conflit (créneau occupé, doublon, transition interdite)"},
 }

@@ -5,6 +5,8 @@ psycopg[binary]~=3.3.10
 pydantic~=2.14.4
 pydantic-settings~=2.16.4
 email-validator~=2.4.0
+# Password hashing for staff accounts
+bcrypt~=5.1.0
 # HTTP client used to call the scoring micro-service
 httpx~=0.29.0
 # Tests (FastAPI TestClient needs httpx2)

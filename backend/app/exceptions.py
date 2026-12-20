@@ -28,3 +28,11 @@ class ConflictError(DomainError):
 
 class ScoringUnavailableError(DomainError):
     """The scoring micro-service cannot be reached (-> 503)."""
+
+
+class UnauthorizedError(DomainError):
+    """Not logged in, or the session has expired (-> 401)."""
+
+
+class ForbiddenError(DomainError):
+    """Logged in, but the role does not allow this action (-> 403)."""
