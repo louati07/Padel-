@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
 import ScoreBadge from "../../components/ScoreBadge";
@@ -15,6 +16,7 @@ function errorText(err: unknown): string {
 
 /** One reservation with all its details and the status actions (/admin/reservations/:id). */
 export default function ReservationDetailPage() {
+  const { admin } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
   const [reservation, setReservation] = useState<ReservationDetail | null>(null);
@@ -149,9 +151,11 @@ export default function ReservationDetailPage() {
                 Annuler
               </button>
             )}
-            <button type="button" className="btn btn-danger" onClick={() => setAskDelete(true)}>
-              Supprimer
-            </button>
+            {admin?.role === "SuperAdmin" && (
+              <button type="button" className="btn btn-danger" onClick={() => setAskDelete(true)}>
+                Supprimer
+              </button>
+            )}
           </div>
         </>
       )}

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
 import ScoreBadge from "../../components/ScoreBadge";
@@ -60,6 +61,8 @@ function errorText(err: unknown): string {
 }
 
 export default function ReservationsPage() {
+  const { admin } = useAuth();
+  const isSuperAdmin = admin?.role === "SuperAdmin"; // deleting is SuperAdmin only (a Receptionist cancels)
   const [reservations, setReservations] = useState<ReservationDetail[]>([]);
   const [courts, setCourts] = useState<Court[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -390,9 +393,11 @@ export default function ReservationsPage() {
                   <button type="button" className="btn btn-sm btn-secondary" onClick={() => startEdit(r)}>
                     Modifier
                   </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(r)}>
-                    Supprimer
-                  </button>
+                  {isSuperAdmin && (
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(r)}>
+                      Supprimer
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

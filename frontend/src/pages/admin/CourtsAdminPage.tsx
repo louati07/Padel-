@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
 import type { Court, CourtInput, SurfaceType } from "../../models/court";
@@ -22,6 +23,8 @@ function errorText(err: unknown): string {
 }
 
 export default function CourtsAdminPage() {
+  const { admin } = useAuth();
+  const canEdit = admin?.role === "SuperAdmin"; // a Receptionist only reads the list
   const [courts, setCourts] = useState<Court[]>([]);
   const [form, setForm] = useState<CourtForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null); // null = creation mode
@@ -90,53 +93,56 @@ export default function CourtsAdminPage() {
   return (
     <>
       <h1 className="page-title">Terrains</h1>
+      {!canEdit && <p className="page-subtitle">Lecture seule : seul le SuperAdmin peut ajouter, modifier ou supprimer un terrain.</p>}
 
-      <form className="card form-grid form-compact" onSubmit={handleSubmit}>
-        <h3 className="full">{editingId === null ? "Nouveau terrain" : `Modifier le terrain #${editingId}`}</h3>
-        <label className="form-group">
-          <span className="form-label">Nom</span>
-          <input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={100} />
-        </label>
-        <label className="form-group">
-          <span className="form-label">Surface</span>
-          <select
-            className="form-input"
-            value={form.surface_type}
-            onChange={(e) => setForm({ ...form, surface_type: SURFACES.find((s) => s === e.target.value) ?? "Indoor" })}
-          >
-            {SURFACES.map((s) => (
-              <option key={s} value={s}>
-                {SURFACE_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="form-group">
-          <span className="form-label">Tarif horaire (TND)</span>
-          <input type="number" min="0.01" step="0.01" className="form-input" value={form.hourly_rate} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })} required />
-        </label>
-        <label className="form-group">
-          <span className="form-label">URL de l'image (facultatif)</span>
-          <input className="form-input" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} maxLength={255} />
-        </label>
-        <label className="form-check">
-          <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-          Ouvert à la réservation
-        </label>
-        <div className="full">
-          <ErrorMessage message={formError} />
-          <div className="actions">
-            <button type="submit" className="btn btn-primary">
-              {editingId === null ? "Ajouter" : "Enregistrer"}
-            </button>
-            {editingId !== null && (
-              <button type="button" className="btn btn-secondary" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }}>
-                Annuler
+      {canEdit && (
+        <form className="card form-grid form-compact" onSubmit={handleSubmit}>
+          <h3 className="full">{editingId === null ? "Nouveau terrain" : `Modifier le terrain #${editingId}`}</h3>
+          <label className="form-group">
+            <span className="form-label">Nom</span>
+            <input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={100} />
+          </label>
+          <label className="form-group">
+            <span className="form-label">Surface</span>
+            <select
+              className="form-input"
+              value={form.surface_type}
+              onChange={(e) => setForm({ ...form, surface_type: SURFACES.find((s) => s === e.target.value) ?? "Indoor" })}
+            >
+              {SURFACES.map((s) => (
+                <option key={s} value={s}>
+                  {SURFACE_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-group">
+            <span className="form-label">Tarif horaire (TND)</span>
+            <input type="number" min="0.01" step="0.01" className="form-input" value={form.hourly_rate} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })} required />
+          </label>
+          <label className="form-group">
+            <span className="form-label">URL de l'image (facultatif)</span>
+            <input className="form-input" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} maxLength={255} />
+          </label>
+          <label className="form-check">
+            <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
+            Ouvert à la réservation
+          </label>
+          <div className="full">
+            <ErrorMessage message={formError} />
+            <div className="actions">
+              <button type="submit" className="btn btn-primary">
+                {editingId === null ? "Ajouter" : "Enregistrer"}
               </button>
-            )}
+              {editingId !== null && (
+                <button type="button" className="btn btn-secondary" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }}>
+                  Annuler
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      )}
 
       <ErrorMessage message={error} />
       <div className="table-wrapper card">
@@ -148,7 +154,7 @@ export default function CourtsAdminPage() {
               <th>Surface</th>
               <th>Tarif</th>
               <th>État</th>
-              <th>Actions</th>
+              {canEdit && <th>Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -161,10 +167,12 @@ export default function CourtsAdminPage() {
                 <td>
                   <span className={court.is_active ? "badge badge-confirmed" : "badge badge-cancelled"}>{court.is_active ? "Actif" : "Inactif"}</span>
                 </td>
-                <td className="actions">
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => startEdit(court)}>Modifier</button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(court)}>Supprimer</button>
-                </td>
+                {canEdit && (
+                  <td className="actions">
+                    <button type="button" className="btn btn-sm btn-secondary" onClick={() => startEdit(court)}>Modifier</button>
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(court)}>Supprimer</button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

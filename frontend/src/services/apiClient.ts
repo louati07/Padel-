@@ -1,8 +1,10 @@
 /**
  * The ONLY place where fetch() is called.
- * Adds the base URL and JSON headers, turns error responses into ApiError,
- * and returns typed data to the services.
+ * Adds the base URL, the JSON headers and the staff token (if logged in), turns error
+ * responses into ApiError, and returns typed data to the services.
  */
+
+import { tokenStorage } from "./tokenStorage";
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -44,22 +46,35 @@ async function toApiError(response: Response): Promise<ApiError> {
   if (Array.isArray(detail)) {
     const issues = detail.filter(isValidationIssue);
     const fields = issues.map((issue) => String(issue.loc[issue.loc.length - 1]));
-    const message = issues.map((issue) => `${issue.loc[issue.loc.length - 1]} : ${issue.msg}`).join(" · ");
+    // Our own validators produce "Value error, <French message>": keep only the message
+    const message = issues.map((issue) => `${issue.loc[issue.loc.length - 1]} : ${issue.msg.replace(/^Value error, /, "")}`).join(" · ");
     return new ApiError(response.status, `Données invalides — ${message}`, fields);
   }
   return new ApiError(response.status, `Erreur ${response.status}`);
 }
 
 async function request<T>(path: string, method: string, body?: unknown): Promise<T> {
+  const token = tokenStorage.get();
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`; // staff routes need it, public routes ignore it
+  }
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Impossible de joindre l'API. Le backend est-il démarré ?");
+  }
+  if (response.status === 401 && token) {
+    // The token we sent is no longer valid (expired or logged out): back to the login page
+    tokenStorage.clear();
+    if (!window.location.pathname.startsWith("/admin/login")) {
+      window.location.assign("/admin/login?expired=1");
+    }
   }
   if (!response.ok) {
     throw await toApiError(response);
