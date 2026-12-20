@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import extract, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Client, Reservation
@@ -93,7 +93,6 @@ class ReservationRepository:
         )
         return {day: count for day, count in self.db.execute(query)}
 
-    # ---- Writes ---------------------------------------------------------------
     def count_by_status(self, start: date, end: date) -> dict[str, int]:
         """{status: number of reservations} with GROUP BY status, booking_date between start and end."""
         query = (
@@ -103,6 +102,30 @@ class ReservationRepository:
         )
         return {status: count for status, count in self.db.execute(query)}
 
+    def top_clients(self, limit: int, statuses: Sequence[str]) -> list[tuple[Client, int, Decimal, Decimal, date]]:
+        """Clients with the most reservations in the given statuses (GROUP BY client).
+        One row per client: (client, visits, seconds played, money spent, last booking date).
+        Ties: the client who spent the most comes first."""
+        visits = func.count(Reservation.id)
+        spent = func.sum(Reservation.total_price)
+        query = (
+            select(
+                Client,
+                visits,
+                # end_time - start_time is an INTERVAL; EXTRACT(EPOCH ...) gives its length in seconds
+                func.sum(extract("epoch", Reservation.end_time - Reservation.start_time)),
+                spent,
+                func.max(Reservation.booking_date),
+            )
+            .join(Reservation, Reservation.client_id == Client.id)
+            .where(Reservation.status.in_(statuses))
+            .group_by(Client.id)
+            .order_by(visits.desc(), spent.desc(), Client.last_name)
+            .limit(limit)
+        )
+        return [tuple(row) for row in self.db.execute(query)]
+
+    # ---- Writes ---------------------------------------------------------------
     def save(self, reservation: Reservation) -> Reservation:
         """INSERT/UPDATE then COMMIT. Changes made to the linked promo or client objects
         (e.g. promo.is_used = True) are saved in the SAME transaction."""

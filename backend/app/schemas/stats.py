@@ -10,6 +10,20 @@ class DayCount(BaseModel):
     count: int
 
 
+class TopClient(BaseModel):
+    """One line of the "best clients" ranking."""
+
+    client_id: int
+    first_name: str
+    last_name: str
+    email: str
+    phone: str
+    visits: int  # confirmed or completed reservations
+    hours_played: float
+    total_spent: Money
+    last_booking_date: date
+
+
 class DashboardStats(BaseModel):
     total_today: int
     confirmed_today: int

@@ -1,11 +1,13 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from app.repositories.client_repository import ClientRepository
 from app.repositories.court_repository import CourtRepository
 from app.repositories.reservation_repository import ReservationRepository
-from app.schemas.stats import DashboardStats, DayCount
+from app.schemas.stats import DashboardStats, DayCount, TopClient
 
 # Same rule as the legacy dashboard: only confirmed or completed bookings bring money
+# (and only they count as a "visit" in the best clients ranking)
 REVENUE_STATUSES = ("Confirmed", "Completed")
 ALL_STATUSES = ("Pending", "Confirmed", "Cancelled", "Completed")
 
@@ -43,3 +45,21 @@ class StatsService:
             # The 4 statuses are always present (0 if none this month)
             month_by_status={status: per_status.get(status, 0) for status in ALL_STATUSES},
         )
+
+    def top_clients(self, limit: int = 5) -> list[TopClient]:
+        """The most loyal clients: most confirmed or completed reservations first."""
+        rows = self.reservations.top_clients(limit, REVENUE_STATUSES)
+        return [
+            TopClient(
+                client_id=client.id,
+                first_name=client.first_name,
+                last_name=client.last_name,
+                email=client.email,
+                phone=client.phone,
+                visits=visits,
+                hours_played=round(float(seconds or 0) / 3600, 2),
+                total_spent=Decimal(spent or 0),
+                last_booking_date=last_date,
+            )
+            for client, visits, seconds, spent, last_date in rows
+        ]

@@ -1,12 +1,17 @@
 """
-Tests du tableau de bord (StatsService) avec des repositories simulés.
+Tests du tableau de bord et du classement des meilleurs clients (StatsService, repositories simulés).
 """
 
 from datetime import date
 from decimal import Decimal
 from unittest.mock import MagicMock
 
+from fastapi.testclient import TestClient
+
+from app.dependencies import get_current_admin, get_stats_service
+from app.main import app
 from app.services.stats_service import StatsService
+from tests.factories import make_client, make_staff
 
 
 def build_stats_service() -> tuple[StatsService, MagicMock]:
@@ -56,3 +61,57 @@ def test_les_7_derniers_jours_comptent_0_les_jours_sans_reservation():
     # Assert
     assert [day.count for day in stats.last_7_days] == [0, 0, 0, 0, 0, 0, 4]
     assert stats.last_7_days[0].date == date(2026, 12, 14)
+
+
+def test_meilleurs_clients_convertit_les_secondes_en_heures_et_garde_l_ordre():
+    # Arrange
+    service, reservations = build_stats_service()
+    ahmed = make_client(1, "ahmed.benali@email.com")
+    salma = make_client(8, "salma.khelifi@email.com")
+    reservations.top_clients.return_value = [
+        (ahmed, 3, Decimal("19800"), Decimal("400.00"), date(2026, 12, 20)),  # 5 h 30
+        (salma, 1, Decimal("7200"), Decimal("180.00"), date(2026, 12, 21)),  # 2 h
+    ]
+
+    # Act
+    ranking = service.top_clients(limit=5)
+
+    # Assert
+    reservations.top_clients.assert_called_once_with(5, ("Confirmed", "Completed"))
+    assert [row.client_id for row in ranking] == [1, 8]
+    assert ranking[0].visits == 3
+    assert ranking[0].hours_played == 5.5
+    assert ranking[0].total_spent == Decimal("400.00")
+    assert ranking[1].email == "salma.khelifi@email.com"
+
+
+def test_meilleurs_clients_vide_sans_reservation_confirmee():
+    # Arrange
+    service, reservations = build_stats_service()
+    reservations.top_clients.return_value = []
+
+    # Act / Assert
+    assert service.top_clients() == []
+
+
+def test_route_meilleurs_clients_reservee_au_staff_et_limite_a_20():
+    # Arrange
+    api = TestClient(app)
+    service, reservations = build_stats_service()
+    reservations.top_clients.return_value = []
+
+    try:
+        # Act
+        anonymous = api.get("/api/stats/top-clients")
+        app.dependency_overrides[get_current_admin] = lambda: make_staff(role="Receptionist")
+        app.dependency_overrides[get_stats_service] = lambda: service
+        too_many = api.get("/api/stats/top-clients?limit=50")
+        ok = api.get("/api/stats/top-clients?limit=3")
+    finally:
+        app.dependency_overrides.clear()
+
+    # Assert
+    assert anonymous.status_code == 401
+    assert too_many.status_code == 422
+    assert ok.status_code == 200
+    reservations.top_clients.assert_called_once_with(3, ("Confirmed", "Completed"))
