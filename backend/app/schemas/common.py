@@ -20,3 +20,4 @@ HourMinute = Annotated[time, PlainSerializer(lambda t: t.strftime("%H:%M"), retu
 
 SurfaceType = Literal["Indoor", "Outdoor", "Panoramic"]
 ReservationStatus = Literal["Pending", "Confirmed", "Cancelled", "Completed"]
+ProductCategory = Literal["Racket", "Balls", "Grip", "Bag", "Accessory"]

@@ -17,6 +17,7 @@ from app.repositories.admin_repository import AdminRepository, SessionRepository
 from app.repositories.client_repository import ClientRepository
 from app.repositories.contact_message_repository import ContactMessageRepository
 from app.repositories.court_repository import CourtRepository
+from app.repositories.product_repository import ProductRepository
 from app.repositories.promo_repository import PromoRepository
 from app.repositories.reservation_repository import ReservationRepository
 from app.schemas.admin import AdminRead
@@ -25,6 +26,7 @@ from app.services.auth_service import AuthService
 from app.services.client_service import ClientService
 from app.services.contact_service import ContactService
 from app.services.court_service import CourtService
+from app.services.product_service import ProductService
 from app.services.promo_service import PromoService
 from app.services.reservation_service import ReservationService
 from app.services.scoring_client import ScoringClient
@@ -68,6 +70,10 @@ def get_client_service(db: Session = Depends(get_db)) -> ClientService:
 
 def get_contact_service(db: Session = Depends(get_db)) -> ContactService:
     return ContactService(ContactMessageRepository(db))
+
+
+def get_product_service(db: Session = Depends(get_db)) -> ProductService:
+    return ProductService(ProductRepository(db))
 
 
 def get_promo_service(db: Session = Depends(get_db)) -> PromoService:

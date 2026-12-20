@@ -18,7 +18,18 @@ from app.config import settings
 from app.database import get_db
 from app.exceptions import DomainError
 from app.repositories.health_repository import HealthRepository
-from app.routers import admins, auth, bookings, clients, contact_messages, courts, promo_codes, reservations, stats
+from app.routers import (
+    admins,
+    auth,
+    bookings,
+    clients,
+    contact_messages,
+    courts,
+    products,
+    promo_codes,
+    reservations,
+    stats,
+)
 from app.routers.errors import domain_error_handler
 
 
@@ -57,6 +68,7 @@ app.include_router(bookings.router)
 app.include_router(promo_codes.router)
 app.include_router(stats.router)
 app.include_router(contact_messages.router)
+app.include_router(products.router)
 
 
 @app.get("/api/health", tags=["Santé"], summary="Vérifier que l'API et la base de données répondent")

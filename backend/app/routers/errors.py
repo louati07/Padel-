@@ -28,7 +28,7 @@ ERROR_RESPONSES = {
     401: {"description": "Non connecté ou session expirée"},
     403: {"description": "Action réservée au SuperAdmin"},
     404: {"description": "Ressource introuvable"},
-    409: {"description": "Conflit (créneau occupé, doublon, transition interdite)"},
+    409: {"description": "Conflit (créneau occupé, doublon, transition interdite, stock insuffisant)"},
 }
 
 
