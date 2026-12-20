@@ -10,11 +10,11 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from app.dependencies import get_court_service, get_reservation_service
+from app.dependencies import get_court_service, get_current_admin, get_reservation_service
 from app.exceptions import ConflictError, NotFoundError, ScoringUnavailableError
 from app.main import app
 from app.schemas.court import CourtRead
-from tests.factories import TOMORROW, build_reservation_service
+from tests.factories import TOMORROW, build_reservation_service, make_staff
 
 
 class FakeCourtService:
@@ -130,6 +130,7 @@ def test_score_service_indisponible_renvoie_503(api):
     """Si le service de scoring est arrêté, GET /score répond 503 ; le reste de l'API fonctionne."""
     # Arrange
     app.dependency_overrides[get_reservation_service] = FailingReservationService
+    app.dependency_overrides[get_current_admin] = lambda: make_staff()  # route staff : on simule un compte connecté
 
     # Act
     response = api.get("/api/reservations/1/score")

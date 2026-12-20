@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, Response, status
 
-from app.dependencies import get_client_service
+from app.dependencies import get_client_service, get_current_admin
 from app.routers.errors import ERROR_RESPONSES
 from app.schemas.client import ClientCreate, ClientRead, ClientUpdate
 from app.services.client_service import ClientService
 
-router = APIRouter(prefix="/api/clients", tags=["Clients"], responses=ERROR_RESPONSES)
+# Every route: staff only (SuperAdmin or Receptionist)
+router = APIRouter(prefix="/api/clients", tags=["Clients"], responses=ERROR_RESPONSES, dependencies=[Depends(get_current_admin)])
 
 
 @router.get("", response_model=list[ClientRead], summary="Lister les clients (?q= recherche nom, e-mail, téléphone)")

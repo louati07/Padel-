@@ -8,11 +8,17 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from app.models import Client, Court, PromoCode, Reservation
+from app.schemas.admin import AdminRead
 from app.schemas.booking import BookingCreate
 from app.services.reservation_service import ReservationService
 
 TOMORROW = date.today() + timedelta(days=1)
 CREATED_AT = datetime(2026, 1, 1, 9, 0)
+
+
+def make_staff(role: str = "SuperAdmin", admin_id: int = 1) -> AdminRead:
+    """A logged-in staff account, used to replace get_current_admin in the route tests."""
+    return AdminRead(id=admin_id, username="test.staff", role=role, is_active=True, created_at=CREATED_AT)
 
 
 def make_court(court_id: int = 1, name: str = "Court Alpha", hourly_rate: str = "80.00", is_active: bool = True) -> Court:

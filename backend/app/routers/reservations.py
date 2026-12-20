@@ -2,14 +2,15 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.dependencies import get_reservation_service
+from app.dependencies import get_current_admin, get_reservation_service, require_super_admin
 from app.routers.errors import ERROR_RESPONSES
 from app.schemas.common import ReservationStatus
 from app.schemas.reservation import ReservationCreate, ReservationDetail, ReservationUpdate, StatusUpdate
 from app.schemas.score import ScoreResult
 from app.services.reservation_service import ReservationService
 
-router = APIRouter(prefix="/api/reservations", tags=["Réservations"], responses=ERROR_RESPONSES)
+# Every route: staff only; deleting is SuperAdmin only (cancelling is enough for the reception desk)
+router = APIRouter(prefix="/api/reservations", tags=["Réservations"], responses=ERROR_RESPONSES, dependencies=[Depends(get_current_admin)])
 
 
 @router.get("", response_model=list[ReservationDetail], summary="Lister les réservations (filtres facultatifs)")
@@ -47,7 +48,7 @@ def change_status(
     return service.change_status(reservation_id, data.status)
 
 
-@router.delete("/{reservation_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer une réservation")
+@router.delete("/{reservation_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer une réservation", dependencies=[Depends(require_super_admin)])
 def delete_reservation(reservation_id: int, service: ReservationService = Depends(get_reservation_service)):
     service.delete(reservation_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

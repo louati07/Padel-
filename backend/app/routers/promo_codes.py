@@ -2,12 +2,13 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.dependencies import get_promo_service
+from app.dependencies import get_promo_service, require_super_admin
 from app.routers.errors import ERROR_RESPONSES
 from app.schemas.promo_code import PromoCodeCreate, PromoCodeRead, PromoCodeUpdate
 from app.services.promo_service import PromoService
 
-router = APIRouter(prefix="/api/promo-codes", tags=["Codes promo"], responses=ERROR_RESPONSES)
+# Every route: SuperAdmin only
+router = APIRouter(prefix="/api/promo-codes", tags=["Codes promo"], responses=ERROR_RESPONSES, dependencies=[Depends(require_super_admin)])
 
 
 @router.get("", response_model=list[PromoCodeRead], summary="Lister les codes promo (?status=available|used&q=)")
