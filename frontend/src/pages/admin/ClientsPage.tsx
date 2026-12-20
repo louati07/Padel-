@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
+import IconButton from "../../components/IconButton";
 import type { Client, ClientInput } from "../../models/client";
 import { ApiError } from "../../services/apiClient";
 import { clientService } from "../../services/clientService";
@@ -58,6 +59,7 @@ export default function ClientsPage() {
     setEditingId(client.id);
     setFormError(null);
     setForm({ first_name: client.first_name, last_name: client.last_name, email: client.email, phone: client.phone });
+    window.scrollTo({ top: 0, behavior: "smooth" }); // the form is at the top of the page
   }
 
   async function confirmDelete() {
@@ -132,9 +134,11 @@ export default function ClientsPage() {
                 <td>{client.email}</td>
                 <td>{client.phone || <span className="muted">—</span>}</td>
                 <td>{formatDate(client.created_at)}</td>
-                <td className="actions">
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => startEdit(client)}>Modifier</button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(client)}>Supprimer</button>
+                <td>
+                  <div className="icon-actions">
+                    <IconButton icon="pencil" label={`Modifier ${client.first_name} ${client.last_name}`} onClick={() => startEdit(client)} />
+                    <IconButton icon="trash" tone="danger" label={`Supprimer ${client.first_name} ${client.last_name}`} onClick={() => setToDelete(client)} />
+                  </div>
                 </td>
               </tr>
             ))}

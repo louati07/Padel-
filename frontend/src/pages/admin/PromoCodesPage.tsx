@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
+import IconButton from "../../components/IconButton";
 import type { PromoCode, PromoStatusFilter } from "../../models/promoCode";
 import { ApiError } from "../../services/apiClient";
 import { promoService } from "../../services/promoService";
@@ -138,11 +139,15 @@ export default function PromoCodesPage() {
                 <td>
                   <span className={promo.is_used ? "badge badge-used" : "badge badge-confirmed"}>{promo.is_used ? "Utilisé" : "Disponible"}</span>
                 </td>
-                <td className="actions">
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => toggleUsed(promo)}>
-                    {promo.is_used ? "Rendre disponible" : "Marquer utilisé"}
-                  </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(promo)}>Supprimer</button>
+                <td>
+                  <div className="icon-actions">
+                    <IconButton
+                      icon={promo.is_used ? "reply" : "check"}
+                      label={promo.is_used ? `Rendre ${promo.code} de nouveau disponible` : `Marquer ${promo.code} comme utilisé`}
+                      onClick={() => toggleUsed(promo)}
+                    />
+                    <IconButton icon="trash" tone="danger" label={`Supprimer le code ${promo.code}`} onClick={() => setToDelete(promo)} />
+                  </div>
                 </td>
               </tr>
             ))}

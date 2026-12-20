@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
+import Icon from "../../components/Icon";
+import IconButton, { IconSlot } from "../../components/IconButton";
+import Modal from "../../components/Modal";
 import ScoreBadge from "../../components/ScoreBadge";
 import StatusBadge from "../../components/StatusBadge";
 import type { Client } from "../../models/client";
@@ -66,7 +69,14 @@ export default function ReservationsPage() {
   const [reservations, setReservations] = useState<ReservationDetail[]>([]);
   const [courts, setCourts] = useState<Court[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
-  const [filters, setFilters] = useState<Filters>({ status: "", court_id: "", date: "", q: "" });
+  // ?q=<email> (link from the "Top fans" card) or ?court=<id> (courts page) opens the list already filtered
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState<Filters>({
+    status: "",
+    court_id: searchParams.get("court") ?? "",
+    date: "",
+    q: searchParams.get("q") ?? "",
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,6 +89,7 @@ export default function ReservationsPage() {
   const [editError, setEditError] = useState<string | null>(null);
 
   const [toDelete, setToDelete] = useState<ReservationDetail | null>(null);
+  const [toCancel, setToCancel] = useState<ReservationDetail | null>(null); // cancelling asks for a confirmation
   // Incremented after any change that can modify a client's history -> score badges reload
   const [scoreVersion, setScoreVersion] = useState(0);
 
@@ -167,6 +178,18 @@ export default function ReservationsPage() {
     }
   }
 
+  async function confirmCancel() {
+    if (!toCancel) return;
+    const row = toCancel;
+    setToCancel(null);
+    await changeStatus(row, "Cancelled");
+  }
+
+  function closeEdit() {
+    setEditingId(null);
+    setEditForm(null);
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     const id = toDelete.id;
@@ -250,56 +273,57 @@ export default function ReservationsPage() {
       )}
 
       {editForm && editingId !== null && (
-        <form className="card form-grid form-compact" onSubmit={handleEdit}>
-          <h3 className="full">Modifier la réservation #{editingId}</h3>
-          <label className="form-group">
-            <span className="form-label">Terrain</span>
-            <select className="form-input" value={editForm.court_id} onChange={(e) => setEditForm({ ...editForm, court_id: e.target.value })}>
-              {courts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="form-group">
-            <span className="form-label">Date</span>
-            <input type="date" className="form-input" value={editForm.booking_date} onChange={(e) => setEditForm({ ...editForm, booking_date: e.target.value })} required />
-          </label>
-          <label className="form-group">
-            <span className="form-label">Début</span>
-            <input type="time" className="form-input" value={editForm.start_time} onChange={(e) => setEditForm({ ...editForm, start_time: e.target.value })} required />
-          </label>
-          <label className="form-group">
-            <span className="form-label">Fin</span>
-            <input type="time" className="form-input" value={editForm.end_time} onChange={(e) => setEditForm({ ...editForm, end_time: e.target.value })} required />
-          </label>
-          <label className="form-group">
-            <span className="form-label">Statut</span>
-            <select
-              className="form-input"
-              value={editForm.status}
-              onChange={(e) => setEditForm({ ...editForm, status: STATUS_OPTIONS.find((o) => o.value === e.target.value)?.value ?? editForm.status })}
-            >
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="full">
-            <ErrorMessage message={editError} />
-            <div className="actions">
-              <button type="submit" className="btn btn-primary">
-                Enregistrer
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setEditingId(null)}>
-                Annuler
-              </button>
+        <Modal title={`Modifier la réservation #${editingId}`} onClose={closeEdit}>
+          <form className="form-grid" onSubmit={handleEdit}>
+            <label className="form-group">
+              <span className="form-label">Terrain</span>
+              <select className="form-input" value={editForm.court_id} onChange={(e) => setEditForm({ ...editForm, court_id: e.target.value })}>
+                {courts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-group">
+              <span className="form-label">Date</span>
+              <input type="date" className="form-input" value={editForm.booking_date} onChange={(e) => setEditForm({ ...editForm, booking_date: e.target.value })} required />
+            </label>
+            <label className="form-group">
+              <span className="form-label">Début</span>
+              <input type="time" className="form-input" value={editForm.start_time} onChange={(e) => setEditForm({ ...editForm, start_time: e.target.value })} required />
+            </label>
+            <label className="form-group">
+              <span className="form-label">Fin</span>
+              <input type="time" className="form-input" value={editForm.end_time} onChange={(e) => setEditForm({ ...editForm, end_time: e.target.value })} required />
+            </label>
+            <label className="form-group">
+              <span className="form-label">Statut</span>
+              <select
+                className="form-input"
+                value={editForm.status}
+                onChange={(e) => setEditForm({ ...editForm, status: STATUS_OPTIONS.find((o) => o.value === e.target.value)?.value ?? editForm.status })}
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="full">
+              <ErrorMessage message={editError} />
+              <div className="dialog-actions">
+                <button type="button" className="btn btn-secondary" onClick={closeEdit}>
+                  Annuler
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Enregistrer
+                </button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </Modal>
       )}
 
       <div className="filters">
@@ -330,20 +354,27 @@ export default function ReservationsPage() {
 
       <ErrorMessage message={error} />
 
+      <ul className="icon-legend" aria-label="Légende des actions">
+        <li><span className="icon-legend-swatch icon-btn-neutral"><Icon name="eye" size={13} /></span> Détail</li>
+        <li><span className="icon-legend-swatch icon-btn-success"><Icon name="check" size={13} /></span> Confirmer</li>
+        <li><span className="icon-legend-swatch icon-btn-info"><Icon name="flag" size={13} /></span> Terminer</li>
+        <li><span className="icon-legend-swatch icon-btn-warning"><Icon name="ban" size={13} /></span> Annuler</li>
+        <li><span className="icon-legend-swatch icon-btn-neutral"><Icon name="pencil" size={13} /></span> Modifier</li>
+        {isSuperAdmin && <li><span className="icon-legend-swatch icon-btn-danger"><Icon name="trash" size={13} /></span> Supprimer</li>}
+      </ul>
+
       <div className="table-wrapper card">
         <table className="admin-table">
           <thead>
             <tr>
               <th>#</th>
               <th>Client</th>
-              <th>Terrain</th>
-              <th>Date</th>
-              <th>Horaire</th>
-              <th>Durée</th>
-              <th>Prix</th>
+              <th>Créneau</th>
               <th>Statut</th>
               <th>Priorité</th>
-              <th>Actions</th>
+              <th>Terrain</th>
+              <th>Prix</th>
+              <th className="sticky-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -360,44 +391,36 @@ export default function ReservationsPage() {
                   </strong>
                   <div className="muted small">{r.client.email}</div>
                 </td>
-                <td>{r.court.name}</td>
-                <td>{formatDate(r.booking_date)}</td>
-                <td>
-                  {r.start_time} – {r.end_time}
-                </td>
-                <td>{formatHours(r.duration_hours)}</td>
-                <td className="accent-text">
-                  {formatMoney(r.total_price)}
-                  {r.promo_code && <div className="muted small">{r.promo_code}</div>}
+                <td className="nowrap">
+                  <strong>{formatDate(r.booking_date)}</strong>
+                  <div className="muted small">
+                    {r.start_time} – {r.end_time} · {formatHours(r.duration_hours)}
+                  </div>
                 </td>
                 <td>
                   <StatusBadge status={r.status} />
                 </td>
                 <td>{r.status === "Pending" ? <ScoreBadge reservationId={r.id} refreshKey={scoreVersion} /> : <span className="muted">—</span>}</td>
-                <td className="actions">
-                  {r.status === "Pending" && (
-                    <button type="button" className="btn btn-sm btn-success" onClick={() => changeStatus(r, "Confirmed")}>
-                      Confirmer
-                    </button>
-                  )}
-                  {r.status === "Confirmed" && (
-                    <button type="button" className="btn btn-sm btn-secondary" onClick={() => changeStatus(r, "Completed")}>
-                      Terminer
-                    </button>
-                  )}
-                  {(r.status === "Pending" || r.status === "Confirmed") && (
-                    <button type="button" className="btn btn-sm btn-warning" onClick={() => changeStatus(r, "Cancelled")}>
-                      Annuler
-                    </button>
-                  )}
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => startEdit(r)}>
-                    Modifier
-                  </button>
-                  {isSuperAdmin && (
-                    <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(r)}>
-                      Supprimer
-                    </button>
-                  )}
+                <td className="nowrap">{r.court.name}</td>
+                <td className="accent-text nowrap">
+                  {formatMoney(r.total_price)}
+                  {r.promo_code && <div className="muted small">{r.promo_code}</div>}
+                </td>
+                <td className="sticky-actions">
+                  {/* Fixed slots: each action stays in the same column on every row */}
+                  <div className="icon-actions">
+                    <IconButton icon="eye" label={`Voir le détail de la réservation #${r.id}`} to={`/admin/reservations/${r.id}`} />
+                    {r.status === "Pending" && <IconButton icon="check" tone="success" label={`Confirmer la réservation #${r.id}`} onClick={() => changeStatus(r, "Confirmed")} />}
+                    {r.status === "Confirmed" && <IconButton icon="flag" tone="info" label={`Marquer la réservation #${r.id} comme terminée`} onClick={() => changeStatus(r, "Completed")} />}
+                    {r.status !== "Pending" && r.status !== "Confirmed" && <IconSlot />}
+                    {r.status === "Pending" || r.status === "Confirmed" ? (
+                      <IconButton icon="ban" tone="warning" label={`Annuler la réservation #${r.id}`} onClick={() => setToCancel(r)} />
+                    ) : (
+                      <IconSlot />
+                    )}
+                    <IconButton icon="pencil" label={`Modifier la réservation #${r.id}`} onClick={() => startEdit(r)} />
+                    {isSuperAdmin && <IconButton icon="trash" tone="danger" label={`Supprimer la réservation #${r.id}`} onClick={() => setToDelete(r)} />}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -406,6 +429,20 @@ export default function ReservationsPage() {
         {!loading && reservations.length === 0 && <p className="empty-state">Aucune réservation.</p>}
         {loading && <p className="empty-state">Chargement…</p>}
       </div>
+
+      <ConfirmDialog
+        open={toCancel !== null}
+        title="Annuler la réservation ?"
+        message={
+          toCancel
+            ? `La réservation #${toCancel.id} de ${toCancel.client.first_name} ${toCancel.client.last_name} (${formatDate(toCancel.booking_date)}, ${toCancel.start_time} – ${toCancel.end_time}) passera au statut « Annulée » et le créneau sera libéré.`
+            : ""
+        }
+        confirmLabel="Annuler la réservation"
+        cancelLabel="Garder la réservation"
+        onConfirm={confirmCancel}
+        onCancel={() => setToCancel(null)}
+      />
 
       <ConfirmDialog
         open={toDelete !== null}

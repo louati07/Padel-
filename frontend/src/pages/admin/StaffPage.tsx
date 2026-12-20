@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
+import IconButton from "../../components/IconButton";
 import { ROLE_LABELS, type Admin, type AdminCreate, type AdminRole } from "../../models/admin";
 import { ApiError } from "../../services/apiClient";
 import { adminService } from "../../services/adminService";
@@ -150,28 +151,23 @@ export default function StaffPage() {
                     </span>
                   </td>
                   <td>{formatDate(account.created_at)}</td>
-                  <td className="actions">
+                  <td>
                     {/* You cannot change your own role, disable or delete yourself (the API refuses too) */}
                     {!isMe && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-secondary"
+                      <div className="icon-actions">
+                        <IconButton
+                          icon="shield"
+                          label={account.role === "SuperAdmin" ? `Passer ${account.username} réceptionniste` : `Passer ${account.username} SuperAdmin`}
                           onClick={() => update(account, { role: account.role === "SuperAdmin" ? "Receptionist" : "SuperAdmin" })}
-                        >
-                          {account.role === "SuperAdmin" ? "Passer réceptionniste" : "Passer SuperAdmin"}
-                        </button>
-                        <button
-                          type="button"
-                          className={account.is_active ? "btn btn-sm btn-warning" : "btn btn-sm btn-success"}
+                        />
+                        <IconButton
+                          icon="power"
+                          tone={account.is_active ? "warning" : "success"}
+                          label={account.is_active ? `Désactiver le compte ${account.username}` : `Réactiver le compte ${account.username}`}
                           onClick={() => update(account, { is_active: !account.is_active })}
-                        >
-                          {account.is_active ? "Désactiver" : "Réactiver"}
-                        </button>
-                        <button type="button" className="btn btn-sm btn-danger" onClick={() => setToDelete(account)}>
-                          Supprimer
-                        </button>
-                      </>
+                        />
+                        <IconButton icon="trash" tone="danger" label={`Supprimer le compte ${account.username}`} onClick={() => setToDelete(account)} />
+                      </div>
                     )}
                   </td>
                 </tr>
