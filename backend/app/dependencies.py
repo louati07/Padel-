@@ -12,10 +12,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.repositories.client_repository import ClientRepository
+from app.repositories.contact_message_repository import ContactMessageRepository
 from app.repositories.court_repository import CourtRepository
 from app.repositories.promo_repository import PromoRepository
 from app.repositories.reservation_repository import ReservationRepository
 from app.services.client_service import ClientService
+from app.services.contact_service import ContactService
 from app.services.court_service import CourtService
 from app.services.promo_service import PromoService
 from app.services.reservation_service import ReservationService
@@ -29,6 +31,10 @@ def get_court_service(db: Session = Depends(get_db)) -> CourtService:
 
 def get_client_service(db: Session = Depends(get_db)) -> ClientService:
     return ClientService(ClientRepository(db))
+
+
+def get_contact_service(db: Session = Depends(get_db)) -> ContactService:
+    return ContactService(ContactMessageRepository(db))
 
 
 def get_promo_service(db: Session = Depends(get_db)) -> PromoService:

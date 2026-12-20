@@ -53,6 +53,16 @@ CREATE TABLE IF NOT EXISTS reservations (
     CHECK (end_time > start_time)
 );
 
+-- Messages envoyés depuis le formulaire « Contact » du site, lus par le staff.
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id          SERIAL PRIMARY KEY,
+    name        VARCHAR(150) NOT NULL,
+    email       VARCHAR(150) NOT NULL,
+    subject     VARCHAR(200) NOT NULL,
+    message     TEXT         NOT NULL,
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Index utilisés par la détection de chevauchement (terrain + date) et l'historique client.
 CREATE INDEX IF NOT EXISTS idx_reservations_court_date ON reservations (court_id, booking_date);
 CREATE INDEX IF NOT EXISTS idx_reservations_client     ON reservations (client_id);
@@ -103,3 +113,8 @@ INSERT INTO reservations (client_id, court_id, booking_date, start_time, end_tim
 
 -- Les 3 dernières réservations « Pending » (#2, #12, #13) donnent trois niveaux de score
 -- différents pour la démo : #13 HAUTE (80), #2 MOYENNE (70), #12 BASSE (45).
+
+-- Deux messages de contact pour la démo de l'espace staff.
+INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES
+('Salma Kefi',   'salma.kefi@email.com',   'Cours pour débutants',  'Bonjour, proposez-vous des cours collectifs pour adultes débutants le samedi matin ?', CURRENT_TIMESTAMP - INTERVAL '1 day'),
+('Youssef Amri', 'youssef.amri@email.com', 'Tournoi d''entreprise', 'Nous aimerions organiser un tournoi interne pour 16 personnes. Quelles sont vos disponibilités en janvier ?', CURRENT_TIMESTAMP - INTERVAL '3 hours');

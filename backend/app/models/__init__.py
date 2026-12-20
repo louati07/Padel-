@@ -4,8 +4,9 @@ CHECK constraints and ON DELETE rules live in init.sql, the single source of tru
 """
 
 from app.models.client import Client
+from app.models.contact_message import ContactMessage
 from app.models.court import Court
 from app.models.promo_code import PromoCode
 from app.models.reservation import Reservation
 
-__all__ = ["Client", "Court", "PromoCode", "Reservation"]
+__all__ = ["Client", "ContactMessage", "Court", "PromoCode", "Reservation"]
