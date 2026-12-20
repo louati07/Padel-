@@ -1,5 +1,7 @@
 import { Link, Route, Routes } from "react-router-dom";
-import Navbar from "./components/Navbar";
+import AdminLayout from "./components/AdminLayout";
+import SiteLayout from "./components/SiteLayout";
+import AboutPage from "./pages/AboutPage";
 import BookingPage from "./pages/BookingPage";
 import CourtsPage from "./pages/CourtsPage";
 import HomePage from "./pages/HomePage";
@@ -11,30 +13,34 @@ import ReservationsPage from "./pages/admin/ReservationsPage";
 
 export default function App() {
   return (
-    <>
-      <Navbar />
-      <main className="container page">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/courts" element={<CourtsPage />} />
-          <Route path="/booking" element={<BookingPage />} />
-          <Route path="/admin" element={<DashboardPage />} />
-          <Route path="/admin/reservations" element={<ReservationsPage />} />
-          <Route path="/admin/courts" element={<CourtsAdminPage />} />
-          <Route path="/admin/clients" element={<ClientsPage />} />
-          <Route path="/admin/promo-codes" element={<PromoCodesPage />} />
-          <Route
-            path="*"
-            element={
-              <div className="empty-state">
-                <h2>Page introuvable</h2>
-                <Link to="/">Retour à l'accueil</Link>
-              </div>
-            }
-          />
-        </Routes>
-      </main>
-      <footer className="site-footer">PadelPro — Projet Fédérateur IRM 2A</footer>
-    </>
+    <Routes>
+      {/* Public site: header + footer */}
+      <Route element={<SiteLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/courts" element={<CourtsPage />} />
+        <Route path="/booking" element={<BookingPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route
+          path="*"
+          element={
+            <section className="page-hero container">
+              <h1 className="section-title">
+                Page <span>introuvable</span>
+              </h1>
+              <Link to="/">Retour à l'accueil</Link>
+            </section>
+          }
+        />
+      </Route>
+
+      {/* Staff area: sidebar */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="reservations" element={<ReservationsPage />} />
+        <Route path="clients" element={<ClientsPage />} />
+        <Route path="courts" element={<CourtsAdminPage />} />
+        <Route path="promo-codes" element={<PromoCodesPage />} />
+      </Route>
+    </Routes>
   );
 }

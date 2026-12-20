@@ -37,3 +37,28 @@ export const SURFACE_LABELS: Record<string, string> = {
   Outdoor: "Extérieur",
   Panoramic: "Panoramique",
 };
+
+/** Short description shown on court cards (same texts as the original site). */
+export const SURFACE_DESCRIPTIONS: Record<string, string> = {
+  Indoor: "Terrain couvert et climatisé, éclairage LED professionnel et parois vitrées. Idéal toute l'année.",
+  Outdoor: "Terrain en plein air entouré d'espaces verts, à la lumière naturelle. Parfait pour jouer en journée.",
+  Panoramic: "Terrain premium entièrement vitré à 360° avec une vue imprenable. L'expérience padel ultime.",
+};
+
+/** Photo of a court: its own image_url if set, otherwise the photo of its surface type. */
+export function courtImage(court: { image_url: string | null; surface_type: string }): string {
+  return court.image_url ?? `/images/court-${court.surface_type.toLowerCase()}.jpg`;
+}
+
+/** "2026-12-20T10:30:00" -> "20/12/2026 à 10:30" */
+export function formatDateTime(isoDateTime: string): string {
+  return `${formatDate(isoDateTime)} à ${isoDateTime.slice(11, 16)}`;
+}
+
+/** French labels of the reservation statuses. */
+export const STATUS_LABELS: Record<string, string> = {
+  Pending: "En attente",
+  Confirmed: "Confirmée",
+  Cancelled: "Annulée",
+  Completed: "Terminée",
+};
