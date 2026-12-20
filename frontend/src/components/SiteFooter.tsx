@@ -32,6 +32,7 @@ export default function SiteFooter() {
             <h4>Navigation</h4>
             <Link to="/">Accueil</Link>
             <Link to="/courts">Nos terrains</Link>
+            <Link to="/shop">Boutique</Link>
             <Link to="/booking">Réserver</Link>
             <Link to="/about">À propos</Link>
             <Link to="/contact">Contact</Link>

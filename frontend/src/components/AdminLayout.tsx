@@ -9,6 +9,7 @@ const MAIN_LINKS = [
   { to: "/admin/reservations", label: "Réservations", icon: "calendar" },
   { to: "/admin/clients", label: "Clients", icon: "users" },
   { to: "/admin/courts", label: "Terrains", icon: "building" },
+  { to: "/admin/products", label: "Boutique", icon: "bag" },
   { to: "/admin/messages", label: "Messages", icon: "inbox" },
 ];
 

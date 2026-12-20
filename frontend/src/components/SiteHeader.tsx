@@ -4,6 +4,7 @@ import { Link, NavLink } from "react-router-dom";
 const LINKS = [
   { to: "/", label: "Accueil" },
   { to: "/courts", label: "Terrains" },
+  { to: "/shop", label: "Boutique" },
   { to: "/booking", label: "Réserver" },
   { to: "/about", label: "À propos" },
   { to: "/contact", label: "Contact" },

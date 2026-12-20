@@ -9,6 +9,7 @@ import "./styles/courts.css";
 import "./styles/booking.css";
 import "./styles/about.css";
 import "./styles/contact.css";
+import "./styles/shop.css";
 import "./styles/admin.css";
 import "./styles/app.css";
 

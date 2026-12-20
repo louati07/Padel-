@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import ErrorMessage from "../components/ErrorMessage";
 import Icon from "../components/Icon";
 import { useScrollReveal } from "../hooks/useScrollReveal";
@@ -9,7 +10,9 @@ import { contactService } from "../services/contactService";
 const EMPTY_FORM: ContactMessageInput = { name: "", email: "", subject: "", message: "" };
 
 export default function ContactPage() {
-  const [form, setForm] = useState<ContactMessageInput>(EMPTY_FORM);
+  // /contact?subject=... (e.g. from the shop) pre-fills the subject
+  const [searchParams] = useSearchParams();
+  const [form, setForm] = useState<ContactMessageInput>({ ...EMPTY_FORM, subject: searchParams.get("subject")?.slice(0, 200) ?? "" });
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidFields, setInvalidFields] = useState<string[]>([]);

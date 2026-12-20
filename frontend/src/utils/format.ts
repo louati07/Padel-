@@ -62,3 +62,35 @@ export const STATUS_LABELS: Record<string, string> = {
   Cancelled: "Annulée",
   Completed: "Terminée",
 };
+
+/** French labels of the shop categories (plural, used for filters and badges). */
+export const CATEGORY_LABELS: Record<string, string> = {
+  Racket: "Raquettes",
+  Balls: "Balles",
+  Grip: "Grips",
+  Bag: "Sacs",
+  Accessory: "Accessoires",
+};
+
+const CATEGORY_IMAGES: Record<string, string> = {
+  Racket: "/images/store/racket-lime.svg",
+  Balls: "/images/store/balls-tube.svg",
+  Grip: "/images/store/grip.svg",
+  Bag: "/images/store/bag.svg",
+  Accessory: "/images/store/wristbands.svg",
+};
+
+/** Picture of a shop item: its own image_url if set, otherwise the illustration of its category. */
+export function productImage(product: { image_url: string | null; category: string }): string {
+  return product.image_url ?? CATEGORY_IMAGES[product.category];
+}
+
+/** At or below this quantity the stock is shown as "low". */
+export const LOW_STOCK = 3;
+
+/** Stock label and colour: out of stock, low stock or available. */
+export function stockStatus(stock: number): { label: string; tone: "out" | "low" | "ok" } {
+  if (stock === 0) return { label: "Rupture de stock", tone: "out" };
+  if (stock <= LOW_STOCK) return { label: `Plus que ${stock} en stock`, tone: "low" };
+  return { label: "En stock", tone: "ok" };
+}

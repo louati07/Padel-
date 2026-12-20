@@ -8,11 +8,13 @@ import BookingPage from "./pages/BookingPage";
 import ContactPage from "./pages/ContactPage";
 import CourtsPage from "./pages/CourtsPage";
 import HomePage from "./pages/HomePage";
+import ShopPage from "./pages/ShopPage";
 import ClientsPage from "./pages/admin/ClientsPage";
 import CourtsAdminPage from "./pages/admin/CourtsAdminPage";
 import DashboardPage from "./pages/admin/DashboardPage";
 import LoginPage from "./pages/admin/LoginPage";
 import MessagesPage from "./pages/admin/MessagesPage";
+import ProductsAdminPage from "./pages/admin/ProductsAdminPage";
 import PromoCodesPage from "./pages/admin/PromoCodesPage";
 import ReservationDetailPage from "./pages/admin/ReservationDetailPage";
 import ReservationsPage from "./pages/admin/ReservationsPage";
@@ -26,6 +28,7 @@ export default function App() {
         <Route element={<SiteLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/courts" element={<CourtsPage />} />
+          <Route path="/shop" element={<ShopPage />} />
           <Route path="/booking" element={<BookingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
@@ -60,6 +63,7 @@ export default function App() {
           <Route path="clients" element={<ClientsPage />} />
           <Route path="messages" element={<MessagesPage />} />
           <Route path="courts" element={<CourtsAdminPage />} />
+          <Route path="products" element={<ProductsAdminPage />} />
           <Route
             path="promo-codes"
             element={
