@@ -21,7 +21,8 @@ La démo (diapositive 6) dure 3 minutes et se fait sur l'application lancée ave
 - MUST : liste des terrains, réservation publique, gestion des réservations, CRUD terrains et
   clients, score de priorité.
 - SHOULD : codes promo, tableau de bord, messages d'erreur clairs.
-- COULD : connexion staff, images des terrains. WON'T : paiement en ligne, e-mails, application mobile.
+- COULD (réalisées après les MUST/SHOULD) : connexion staff avec rôles, images des terrains, page Contact,
+  design du site d'origine. WON'T : paiement en ligne, envoi d'e-mails, application mobile.
 
 ### 4. Architecture 3-tiers et modèle de données
 - Schéma : navigateur → React → FastAPI → PostgreSQL, et FastAPI → service de scoring.
@@ -45,12 +46,14 @@ La démo (diapositive 6) dure 3 minutes et se fait sur l'application lancée ave
 ### 8. Bilan, difficultés, perspectives
 - Difficultés : passage de Django à FastAPI, CORS entre ports, argent en `Decimal`,
   réseau Docker (nom de service au lieu de localhost).
-- Perspectives : authentification du staff, paiement en ligne, notifications par e-mail / SMS.
+- Perspectives : limiter les essais de connexion, paiement en ligne, notifications par e-mail / SMS.
 
 ## Script de la démo (3 minutes)
 
 Préparation : `docker compose down -v && docker compose up --build` juste avant (données de départ),
 onglets ouverts sur http://localhost:4200/admin/reservations et http://localhost:4200/booking.
+Se connecter à l'espace staff avec `ADMIN_USERNAME` / `ADMIN_PASSWORD` du `.env` **avant** la démo
+(ne jamais afficher le fichier `.env` à l'écran).
 
 | Temps | Action | Ce qu'on dit |
 | --- | --- | --- |
@@ -78,4 +81,6 @@ Plan B si le réseau ou Docker pose problème : montrer les captures de `docs/sc
 | Que se passe-t-il si le service de scoring est arrêté ? | Le backend attrape l'erreur réseau et répond 503 ; le badge affiche « Scoring indisponible » et tout le reste de l'application fonctionne. |
 | Qu'est-ce qu'un Mock ? | Un faux objet qui remplace une dépendance (ici les repositories) : on choisit ce qu'il renvoie et on vérifie comment il a été appelé, sans base de données. |
 | À quoi servent `depends_on` et le healthcheck ? | Le healthcheck teste régulièrement que PostgreSQL accepte les connexions (`pg_isready`) ; `depends_on: condition: service_healthy` fait attendre le backend jusque-là. |
+| Comment sont stockés les mots de passe du staff ? | Jamais en clair : seulement un hachage **bcrypt** (salé et lent exprès). À la connexion, on compare avec `bcrypt.checkpw`. Le premier compte est créé au démarrage depuis le `.env`, donc aucun mot de passe n'est dans Git. |
+| Cacher un bouton suffit-il pour protéger une action ? | Non : le frontend cache les boutons pour le confort, mais c'est l'API qui contrôle. Chaque route staff vérifie le jeton (401) et le rôle (403), même appelée sans l'interface. |
 | Comment avez-vous choisi les coefficients ? | 50 = client neutre ; une annulation coûte un créneau au club, elle pèse donc le double d'une réservation terminée ; l'urgence compte car un créneau proche non confirmé est perdu ; les plafonds évitent qu'un seul critère écrase les autres. |

@@ -61,6 +61,43 @@ Index : `idx_reservations_court_date (court_id, booking_date)` accélère la rec
 chevauchement ; `idx_reservations_client (client_id)` accélère l'historique d'un client
 (utilisé par le score).
 
+### `contact_messages` — messages du formulaire Contact
+
+| Champ | Type SQL | Contraintes | Description |
+| --- | --- | --- | --- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identifiant du message |
+| `name` | `VARCHAR(150)` | `NOT NULL` | Nom de l'expéditeur |
+| `email` | `VARCHAR(150)` | `NOT NULL` | E-mail pour répondre (minuscules) |
+| `subject` | `VARCHAR(200)` | `NOT NULL` | Objet |
+| `message` | `TEXT` | `NOT NULL` | Texte (5 000 caractères au plus, contrôlé par l'API) |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, défaut `CURRENT_TIMESTAMP` | Date d'envoi |
+
+Table indépendante : un message n'est pas lié à un client (on peut écrire sans avoir réservé).
+
+### `admins` — comptes du personnel (US-09)
+
+| Champ | Type SQL | Contraintes | Description |
+| --- | --- | --- | --- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identifiant du compte |
+| `username` | `VARCHAR(50)` | `NOT NULL`, `UNIQUE` | Identifiant de connexion |
+| `password_hash` | `VARCHAR(100)` | `NOT NULL` | Hachage **bcrypt** (60 caractères, sel inclus) ; jamais le mot de passe |
+| `role` | `VARCHAR(20)` | `NOT NULL`, défaut `'Receptionist'`, `CHECK IN ('SuperAdmin','Receptionist')` | Droits du compte |
+| `is_active` | `BOOLEAN` | `NOT NULL`, défaut `TRUE` | Un compte désactivé ne peut plus se connecter |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, défaut `CURRENT_TIMESTAMP` | Date de création |
+
+`init.sql` **n'insère aucun compte** : le premier SuperAdmin est créé par l'API à son démarrage,
+à partir de `ADMIN_USERNAME` / `ADMIN_PASSWORD` (fichier `.env`), si la table est vide.
+
+### `admin_sessions` — connexions en cours
+
+| Champ | Type SQL | Contraintes | Description |
+| --- | --- | --- | --- |
+| `id` | `SERIAL` | `PRIMARY KEY` | Identifiant de la session |
+| `admin_id` | `INTEGER` | `NOT NULL`, FK → `admins(id)` `ON DELETE CASCADE` | Compte connecté |
+| `token_hash` | `VARCHAR(64)` | `NOT NULL`, `UNIQUE` | Empreinte SHA-256 du jeton (le jeton lui-même n'est jamais stocké) |
+| `expires_at` | `TIMESTAMP` | `NOT NULL` | Fin de validité (connexion + 8 h) |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, défaut `CURRENT_TIMESTAMP` | Date de connexion |
+
 ## 2. Relations
 
 | Relation | Cardinalité | `ON DELETE` | Conséquence |
@@ -68,6 +105,7 @@ chevauchement ; `idx_reservations_client (client_id)` accélère l'historique d'
 | `clients` → `reservations` | 1 — N | `CASCADE` | Supprimer un client supprime ses réservations (l'interface avertit avant). |
 | `courts` → `reservations` | 1 — N | `RESTRICT` | Impossible de supprimer un terrain qui a des réservations (l'API répond 409). |
 | `promo_codes` → `reservations` | 1 — N (optionnelle) | `SET NULL` | Supprimer un code garde la réservation et son prix ; `promo_id` devient `NULL`. |
+| `admins` → `admin_sessions` | 1 — N | `CASCADE` | Supprimer un compte staff ferme toutes ses sessions. |
 
 ## 3. Diagramme entité-association
 
@@ -76,6 +114,7 @@ erDiagram
     CLIENTS ||--o{ RESERVATIONS : "effectue"
     COURTS ||--o{ RESERVATIONS : "concerne"
     PROMO_CODES |o--o{ RESERVATIONS : "s'applique à"
+    ADMINS ||--o{ ADMIN_SESSIONS : "ouvre"
 
     CLIENTS {
         int id PK
@@ -112,11 +151,34 @@ erDiagram
         varchar status
         timestamp created_at
     }
+    ADMINS {
+        int id PK
+        varchar username UK
+        varchar password_hash
+        varchar role
+        boolean is_active
+        timestamp created_at
+    }
+    ADMIN_SESSIONS {
+        int id PK
+        int admin_id FK
+        varchar token_hash UK
+        timestamp expires_at
+        timestamp created_at
+    }
+    CONTACT_MESSAGES {
+        int id PK
+        varchar name
+        varchar email
+        varchar subject
+        text message
+        timestamp created_at
+    }
 ```
 
 ## 4. Données de test
 
-7 terrains, 8 clients, 4 codes promo et 13 réservations. Les dates sont **relatives à
+7 terrains, 8 clients, 4 codes promo, 13 réservations et 2 messages de contact (aucun compte staff). Les dates sont **relatives à
 `CURRENT_DATE`** : la démo a toujours des réservations « aujourd'hui », quel que soit le jour
 de la soutenance. Les réservations en attente #13, #2 et #12 donnent trois niveaux de score
 différents (HAUTE, MOYENNE, BASSE), voir [algorithme_scoring.md](algorithme_scoring.md).

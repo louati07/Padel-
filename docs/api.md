@@ -7,10 +7,13 @@
 - Les montants sont calculés en `Decimal` côté serveur et renvoyés comme des nombres JSON
   arrondis au centime (`80.0`, `120.0`).
 - Erreurs : `{"detail": "message en français"}`.
+- Routes du staff : en-tête `Authorization: Bearer <jeton>` obtenu par `POST /api/auth/login`
+  (voir [Authentification et rôles](#authentification-et-rôles)). Dans Swagger, bouton **Authorize**.
 
 > Les exemples ci-dessous ont été obtenus en appelant réellement l'API lancée avec
-> `docker compose up --build`, le 16/12/2026, sur les données de départ de `init.sql`
-> (dont les dates sont relatives à la date du jour).
+> `docker compose up --build`, le 16/12/2026 (et le 20/12/2026 pour la connexion, les comptes
+> staff, les messages et la répartition par statut), sur les données de départ de `init.sql`
+> (dont les dates sont relatives à la date du jour). Le jeton de session est remplacé par `<jeton>`.
 
 ## Codes de statut
 
@@ -19,8 +22,10 @@
 | 200 | OK | Lecture, modification |
 | 201 | Créé (l'objet créé est renvoyé avec son `id`) | `POST` |
 | 204 | Supprimé, pas de contenu | `DELETE` |
-| 400 | Règle métier non respectée | Fin avant début (R1), code promo invalide (R5/R11), terrain inactif (R10), date passée (R12) |
-| 404 | Ressource introuvable | Terrain, client, réservation ou code inconnu |
+| 400 | Règle métier non respectée | Fin avant début (R1), code promo invalide (R5/R11), terrain inactif (R10), date passée (R12), supprimer son propre compte staff |
+| 401 | Non connecté | Route staff sans jeton, jeton expiré ou déconnecté, identifiant ou mot de passe incorrect |
+| 403 | Connecté mais pas autorisé | Un réceptionniste appelle une route réservée au SuperAdmin |
+| 404 | Ressource introuvable | Terrain, client, réservation, code, message ou compte inconnu |
 | 409 | Conflit | Créneau déjà réservé (R2), transition de statut impossible (R8), terrain avec réservations (R13), doublon (R14) |
 | 422 | Données invalides (validation Pydantic automatique) | E-mail mal formé, champ manquant |
 | 503 | Service de scoring indisponible | `GET /api/reservations/{id}/score` quand `ai-service` est arrêté |
@@ -34,7 +39,90 @@ Exécute `SELECT 1` sur la base.
 ```
 Si la base ne répond pas : `503 {"status": "error", "database": "unreachable"}`.
 
+## Authentification et rôles
+
+Deux rôles de staff : **SuperAdmin** (tout) et **Receptionist** (le travail quotidien de l'accueil).
+Le site public n'a pas besoin de connexion.
+
+| Accès | Routes |
+| --- | --- |
+| Public | `GET /api/courts`, `GET /api/courts/{id}`, `POST /api/bookings`, `POST /api/contact-messages`, `GET /api/health`, `POST /api/auth/login` |
+| Staff connecté (les deux rôles) | `/api/reservations` (sauf `DELETE`), `/api/clients`, `GET /api/stats/dashboard`, `GET` et `DELETE /api/contact-messages`, `GET /api/auth/me`, `POST /api/auth/logout` |
+| SuperAdmin seulement | `POST/PUT/DELETE /api/courts`, `DELETE /api/reservations/{id}`, `/api/promo-codes`, `/api/admins` |
+
+Fonctionnement :
+
+1. `POST /api/auth/login` vérifie le mot de passe avec **bcrypt** (la base ne contient que le hachage).
+2. L'API renvoie un **jeton** aléatoire (`secrets.token_urlsafe(32)`), valable **8 heures**.
+   La table `admin_sessions` ne garde que son empreinte **SHA-256** : une fuite
+   de la base ne donne pas de jeton utilisable.
+3. Le frontend envoie ce jeton dans `Authorization: Bearer <jeton>` à chaque appel.
+4. `POST /api/auth/logout` supprime la session ; le jeton ne marche plus (401).
+
+Le **premier compte SuperAdmin** n'est pas écrit dans `init.sql` : au démarrage, si la table
+`admins` est vide, l'API le crée avec `ADMIN_USERNAME` et `ADMIN_PASSWORD` lus dans `.env`.
+
+| Méthode | Chemin | Corps | Succès | Erreurs |
+| --- | --- | --- | --- | --- |
+| POST | `/api/auth/login` | `{username, password}` | 200 `{token, expires_at, admin}` | 401 (même message pour un identifiant inconnu, un mauvais mot de passe ou un compte désactivé) |
+| GET | `/api/auth/me` | — | 200 `Admin` | 401 |
+| POST | `/api/auth/logout` | — | 204 | 401 |
+
+```http
+GET /api/reservations   (sans en-tête Authorization)
+→ 401 {"detail":"Connexion requise."}
+
+POST /api/auth/login
+{"username":"admin","password":"<mot de passe>"}
+→ 401 {"detail":"Identifiant ou mot de passe incorrect."}         (mauvais mot de passe)
+→ 200 {"token":"<jeton>","expires_at":"2026-12-20T21:15:17.692650",
+       "admin":{"id":1,"username":"admin","role":"SuperAdmin","is_active":true,"created_at":"2026-12-20T13:08:13.071344"}}
+
+GET /api/auth/me   (Authorization: Bearer <jeton>)
+→ 200 {"id":1,"username":"admin","role":"SuperAdmin","is_active":true,"created_at":"2026-12-20T13:08:13.071344"}
+
+GET /api/promo-codes   (jeton d'un réceptionniste)
+→ 403 {"detail":"Action réservée au SuperAdmin."}
+
+POST /api/auth/logout   → 204
+GET /api/auth/me        (même jeton)
+→ 401 {"detail":"Session expirée, veuillez vous reconnecter."}
+```
+
+## Comptes staff — `/api/admins` (SuperAdmin)
+
+Objet `Admin` : `{id, username, role: "SuperAdmin"|"Receptionist", is_active, created_at}` — le
+hachage du mot de passe n'est jamais renvoyé.
+
+| Méthode | Chemin | Corps | Succès | Erreurs |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admins` | — | 200 `Admin[]` | 401, 403 |
+| POST | `/api/admins` | `{username (3–50 : lettres, chiffres, . _ -), password (8 car. min., 72 octets max.), role}` | 201 `Admin` | 409 identifiant pris, 422 |
+| PUT | `/api/admins/{id}` | `{role, is_active, password?}` (`password` vide = inchangé) | 200 `Admin` | 400, 404, 422 |
+| DELETE | `/api/admins/{id}` | — | 204 | 400, 404 |
+
+Garde-fous : un SuperAdmin ne peut ni **supprimer**, ni **désactiver**, ni **rétrograder** son
+propre compte (400) — il resterait sinon un club sans administrateur.
+
+```http
+POST /api/admins
+{"username":"accueil.sara","password":"<8 caractères minimum>","role":"Receptionist"}
+→ 201 {"id":5,"username":"accueil.sara","role":"Receptionist","is_active":true,"created_at":"2026-12-20T13:15:17.973251"}
+
+POST /api/admins   (même identifiant)
+→ 409 {"detail":"L'identifiant accueil.sara est déjà utilisé."}
+
+PUT /api/admins/5
+{"role":"Receptionist","is_active":false,"password":null}
+→ 200 {"id":5,"username":"accueil.sara","role":"Receptionist","is_active":false,"created_at":"2026-12-20T13:15:17.973251"}
+
+DELETE /api/admins/1   (son propre compte)
+→ 400 {"detail":"Vous ne pouvez pas supprimer votre propre compte."}
+```
+
 ## Terrains — `/api/courts`
+
+Lecture publique ; création, modification et suppression réservées au SuperAdmin.
 
 Objet `Court` : `{id, name, surface_type: "Indoor"|"Outdoor"|"Panoramic", hourly_rate, is_active, image_url}`.
 
@@ -74,6 +162,8 @@ DELETE /api/courts/8
 
 ## Clients — `/api/clients`
 
+Accès : staff connecté.
+
 Objet `Client` : `{id, first_name, last_name, email, phone, created_at}`. L'e-mail est stocké en minuscules.
 
 | Méthode | Chemin | Corps / paramètres | Succès | Erreurs |
@@ -106,11 +196,13 @@ DELETE /api/clients/9
 
 ## Réservations — `/api/reservations`
 
+Accès : staff connecté ; `DELETE` réservé au SuperAdmin (le réceptionniste annule).
+
 Objet `ReservationDetail` :
 ```json
 {
   "id": 13,
-  "client": {"id": 1, "first_name": "Ahmed", "last_name": "BEN ALI", "email": "ahmed.benali@email.com"},
+  "client": {"id": 1, "first_name": "Ahmed", "last_name": "BEN ALI", "email": "ahmed.benali@email.com", "phone": "+216 55 111 222"},
   "court": {"id": 2, "name": "Court Bravo", "surface_type": "Indoor", "hourly_rate": 80.0},
   "promo_code": null,
   "booking_date": "2026-12-17",
@@ -131,7 +223,7 @@ Le client et le terrain sont chargés dans la même requête SQL (jointure, pas 
 | POST | `/api/reservations` | `{client_id, court_id, booking_date, start_time, end_time, promo_code?, status?}` | 201 | 400, 404 client/terrain, 409 chevauchement |
 | PUT | `/api/reservations/{id}` | `{court_id, booking_date, start_time, end_time, status}` | 200 (prix recalculé) | 400, 404, 409 |
 | PATCH | `/api/reservations/{id}/status` | `{"status": "Confirmed" \| "Cancelled" \| "Completed"}` | 200 | 404, 409 transition impossible |
-| DELETE | `/api/reservations/{id}` | — | 204 | 404 |
+| DELETE | `/api/reservations/{id}` | — | 204 | 403 réceptionniste, 404 |
 | GET | `/api/reservations/{id}/score` | — | 200 `ScoreResult` | 404, 503 |
 
 Choix de conception :
@@ -236,6 +328,8 @@ retirer le code, au lieu de découvrir un prix plus élevé que prévu. Le code 
 
 ## Codes promo — `/api/promo-codes`
 
+Accès : SuperAdmin seulement.
+
 Objet `PromoCode` : `{id, code, discount_percent, winner_email, is_used}`. Le code est mis en majuscules.
 
 | Méthode | Chemin | Corps / paramètres | Succès | Erreurs |
@@ -262,16 +356,44 @@ DELETE /api/promo-codes/5
 
 ## Statistiques — `GET /api/stats/dashboard`
 
+Accès : staff connecté.
+
 Le chiffre d'affaires ne compte que les réservations `Confirmed` et `Completed`.
-Le mois va du 1er du mois jusqu'à aujourd'hui.
+`revenue_month` va du 1er du mois jusqu'à aujourd'hui. `month_by_status` compte les
+réservations de **tout le mois en cours** (du 1er au dernier jour) par statut ; les quatre
+statuts sont toujours présents, à 0 s'il n'y en a aucune.
 
 ```http
 GET /api/stats/dashboard
 → 200 {"total_today":4,"confirmed_today":2,"pending_today":2,"revenue_today":280.0,"revenue_month":800.0,
        "total_clients":8,"active_courts":7,
-       "last_7_days":[{"date":"2026-12-10","count":0},{"date":"2026-12-11","count":0},{"date":"2026-12-12","count":0},
-                      {"date":"2026-12-13","count":0},{"date":"2026-12-14","count":1},{"date":"2026-12-15","count":2},
-                      {"date":"2026-12-16","count":4}]}
+       "last_7_days":[{"date":"2026-12-14","count":0},{"date":"2026-12-15","count":0},{"date":"2026-12-16","count":0},
+                      {"date":"2026-12-17","count":0},{"date":"2026-12-18","count":1},{"date":"2026-12-19","count":2},
+                      {"date":"2026-12-20","count":4}],
+       "month_by_status":{"Pending":4,"Confirmed":3,"Cancelled":2,"Completed":4}}
+```
+
+## Messages de contact — `/api/contact-messages`
+
+Le formulaire de la page Contact enregistre le message en base ; le staff le lit dans
+l'espace staff (page Messages) et répond par e-mail depuis sa messagerie. **Aucun e-mail n'est
+envoyé par l'application** (pas de serveur SMTP, donc pas de secret à gérer).
+
+Objet `ContactMessage` : `{id, name, email, subject, message, created_at}`. L'e-mail est mis en minuscules.
+
+| Méthode | Chemin | Accès | Corps | Succès | Erreurs |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/api/contact-messages` | public | `{name (≤ 150), email, subject (≤ 200), message (≤ 5000)}` | 201 | 422 |
+| GET | `/api/contact-messages` | staff | — | 200 `ContactMessage[]` (plus récents d'abord) | 401 |
+| DELETE | `/api/contact-messages/{id}` | staff | — | 204 | 401, 404 |
+
+```http
+POST /api/contact-messages
+{"name":"Sami Jaziri","email":"Sami.Jaziri@email.com","subject":"Location de raquettes","message":"Est-ce possible sur place ?"}
+→ 201 {"id":4,"name":"Sami Jaziri","email":"sami.jaziri@email.com","subject":"Location de raquettes",
+       "message":"Est-ce possible sur place ?","created_at":"2026-12-20T13:15:18.644197"}
+
+DELETE /api/contact-messages/4   → 204
 ```
 
 ## Service de scoring — `http://localhost:8000`

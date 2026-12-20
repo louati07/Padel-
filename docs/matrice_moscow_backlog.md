@@ -3,20 +3,25 @@
 Règle d'équipe : toutes les stories **MUST** et **SHOULD** sont livrées. Les **COULD** ne
 sont commencées que lorsque tout le reste est terminé et testé.
 
-| Priorité | ID | User story | Critère de réussite |
-| --- | --- | --- | --- |
-| MUST | US-01 | En tant que joueur, je vois la liste des terrains actifs avec leur surface et leur tarif horaire. | La page Terrains se charge depuis `GET /api/courts?active=true`. |
-| MUST | US-02 | En tant que joueur, je réserve un terrain (nom, e-mail, téléphone, terrain, date, début, fin, code promo facultatif). | `POST /api/bookings` → 201, le prix est affiché, la ligne apparaît dans le tableau staff sans recharger la page. |
-| MUST | US-03 | En tant que staff, je liste, filtre, modifie, confirme, annule et supprime les réservations. | CRUD complet + transitions `PATCH` fonctionnelles depuis l'interface. |
-| MUST | US-04 | En tant que staff, je crée, modifie et supprime des terrains et des clients. | CRUD complet depuis l'interface. |
-| MUST | US-05 | En tant que staff, je vois un **score de priorité de confirmation (0–100)** avec une recommandation pour chaque réservation en attente. | Badge de score dans le tableau des réservations, calculé par le service de scoring. |
-| SHOULD | US-06 | En tant que staff, je gère les codes promo (liste, création, marquer utilisé / disponible, suppression). | La page Codes promo fonctionne. |
-| SHOULD | US-07 | En tant que staff, je vois un tableau de bord (réservations du jour, chiffre d'affaires du jour et du mois, terrains actifs, clients). | `GET /api/stats/dashboard` + page Tableau de bord. |
-| SHOULD | US-08 | Les saisies invalides affichent des erreurs claires (champs en rouge + message de l'API). | Les messages 400 / 409 / 422 sont affichés. |
-| COULD | US-09 | Connexion staff (jeton simple) avec les rôles SuperAdmin / Réceptionniste. | Seulement si tout ce qui précède est terminé et vert. |
-| COULD | US-10 | L'URL d'image du terrain est affichée sur les cartes. | La colonne `image_url` est affichée. |
-| WON'T | US-11 | Formulaire de contact avec envoi d'e-mail SMTP. | Exclu (nécessite des secrets, aucun intérêt pour l'évaluation). |
-| WON'T | US-12 | Paiement en ligne, application mobile, chat temps réel, téléversement d'images. | Exclu. |
+| Priorité | ID | User story | Critère de réussite | État |
+| --- | --- | --- | --- | --- |
+| MUST | US-01 | En tant que joueur, je vois la liste des terrains actifs avec leur surface et leur tarif horaire. | La page Terrains se charge depuis `GET /api/courts?active=true`. | ✅ |
+| MUST | US-02 | En tant que joueur, je réserve un terrain (nom, e-mail, téléphone, terrain, date, début, fin, code promo facultatif). | `POST /api/bookings` → 201, le prix est affiché, la ligne apparaît dans le tableau staff sans recharger la page. | ✅ |
+| MUST | US-03 | En tant que staff, je liste, filtre, modifie, confirme, annule et supprime les réservations. | CRUD complet + transitions `PATCH` fonctionnelles depuis l'interface. | ✅ |
+| MUST | US-04 | En tant que staff, je crée, modifie et supprime des terrains et des clients. | CRUD complet depuis l'interface. | ✅ |
+| MUST | US-05 | En tant que staff, je vois un **score de priorité de confirmation (0–100)** avec une recommandation pour chaque réservation en attente. | Badge de score dans le tableau des réservations, calculé par le service de scoring. | ✅ |
+| SHOULD | US-06 | En tant que staff, je gère les codes promo (liste, création, marquer utilisé / disponible, suppression). | La page Codes promo fonctionne. | ✅ |
+| SHOULD | US-07 | En tant que staff, je vois un tableau de bord (réservations du jour, chiffre d'affaires du jour et du mois, terrains actifs, clients). | `GET /api/stats/dashboard` + page Tableau de bord. | ✅ |
+| SHOULD | US-08 | Les saisies invalides affichent des erreurs claires (champs en rouge + message de l'API). | Les messages 400 / 409 / 422 sont affichés. | ✅ |
+| COULD | US-09 | Connexion staff (jeton simple) avec les rôles SuperAdmin / Réceptionniste. | Seulement si tout ce qui précède est terminé et vert. | ✅ commencée une fois les MUST/SHOULD livrés et testés |
+| COULD | US-10 | L'URL d'image du terrain est affichée sur les cartes. | La colonne `image_url` est affichée. | ✅ |
+| COULD | US-13 | En tant que visiteur, j'envoie un message depuis la page Contact ; le staff le lit et le supprime dans l'espace staff. | `POST /api/contact-messages` → 201, page Messages. Aucun e-mail envoyé. | ✅ |
+| COULD | US-14 | En tant que joueur, je retrouve le design du site d'origine : accueil, terrains (filtres, fiche), réservation par étapes, à propos, contact. | Pages publiques avec en-tête et pied de page communs. | ✅ |
+| COULD | US-15 | En tant que staff, j'ouvre la fiche détaillée d'une réservation et je vois le planning du jour et la répartition du mois par statut. | Page `/admin/reservations/{id}` + tableau de bord complété. | ✅ |
+| WON'T | US-11 | Formulaire de contact avec envoi d'e-mail SMTP. | Exclu (nécessite des secrets, aucun intérêt pour l'évaluation). US-13 enregistre le message sans l'envoyer. | — |
+| WON'T | US-12 | Paiement en ligne, application mobile, chat temps réel, téléversement d'images. | Exclu. | — |
+
+US-13 à US-15 ont été ajoutées après la séance 7, une fois toutes les MUST et SHOULD livrées.
 
 ## Découpage prévisionnel par séance
 
@@ -29,3 +34,5 @@ sont commencées que lorsque tout le reste est terminé et testé.
 | S5 | `feature/s5-frontend` | SPA React, ajout d'une réservation sans rechargement. |
 | S6 | `feature/s6-tests` | Tests AAA verts, historique Git et PR. |
 | S7 | `feature/s7-docker-final` | `docker compose up --build`, README complet, soutenance. |
+| Après S7 | `feature/ui-legacy-design` | US-13, US-14, US-15 : design d'origine, page Contact, fiche réservation. |
+| Après S7 | `feature/staff-auth` | US-09 : connexion du staff, rôles, gestion des comptes. |

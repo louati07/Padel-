@@ -54,8 +54,11 @@ et sorties. Détails, diagrammes de séquence et explication de CORS : [docs/arc
 | SHOULD | Tableau de bord (réservations et chiffre d'affaires du jour et du mois, clients, terrains) | ✅ |
 | SHOULD | Messages d'erreur clairs, champs en rouge | ✅ |
 | COULD | Image des terrains sur les cartes | ✅ |
-| COULD | Connexion du staff | ❌ non réalisé (voir Limites) |
-| WON'T | Formulaire de contact par e-mail, paiement en ligne, application mobile | — |
+| COULD | Connexion du staff, rôles SuperAdmin / Réceptionniste, gestion des comptes | ✅ |
+| COULD | Page Contact : messages enregistrés et lus dans l'espace staff | ✅ |
+| COULD | Design du site d'origine : accueil, terrains (filtres, fiche), réservation par étapes, à propos | ✅ |
+| COULD | Fiche détaillée d'une réservation, planning du jour, répartition du mois par statut | ✅ |
+| WON'T | Envoi d'e-mails (SMTP), paiement en ligne, application mobile | — |
 
 Backlog complet : [docs/matrice_moscow_backlog.md](docs/matrice_moscow_backlog.md).
 
@@ -64,7 +67,7 @@ Backlog complet : [docs/matrice_moscow_backlog.md](docs/matrice_moscow_backlog.m
 Prérequis : Docker Desktop (ou Docker Engine + docker compose v2).
 
 ```bash
-cp .env.example .env        # puis remplacer change_me par un mot de passe de votre choix
+cp .env.example .env        # puis remplacer chaque change_me par un mot de passe de votre choix
 docker compose up --build
 ```
 
@@ -80,6 +83,27 @@ Pour repartir des données de départ : `docker compose down -v && docker compos
 > Si le port 5432 est déjà utilisé sur votre machine, changez `DB_PORT` dans `.env`
 > (le port interne des conteneurs ne change pas).
 
+### Connexion à l'espace staff
+
+Ouvrir http://localhost:4200/admin (ou le lien « Espace staff » en bas du site). Les
+identifiants sont **ceux que vous avez choisis dans votre `.env`** :
+
+- identifiant : `ADMIN_USERNAME` ;
+- mot de passe : `ADMIN_PASSWORD`.
+
+Ce premier compte (rôle SuperAdmin) est créé par l'API à son démarrage **si aucun compte
+n'existe encore** ; aucun compte ni mot de passe n'est écrit dans le dépôt. Le SuperAdmin crée
+ensuite les comptes des réceptionnistes depuis la page **Comptes staff**.
+
+> Modifier `ADMIN_PASSWORD` après le premier démarrage ne change pas le compte existant :
+> changez le mot de passe depuis la page Comptes staff, ou repartez d'une base vide
+> (`docker compose down -v`).
+
+| Rôle | Peut faire |
+| --- | --- |
+| Réceptionniste | Réservations (créer, modifier, confirmer, annuler), clients, tableau de bord, messages, terrains en lecture |
+| SuperAdmin | Tout, plus : terrains (création, modification, suppression), suppression d'une réservation, codes promo, comptes staff |
+
 ## Lancement en développement (sans Docker pour le code)
 
 ```bash
@@ -92,7 +116,7 @@ cd ai_service
 pip install -r requirements.txt
 uvicorn scoring_service:app --reload --port 8000
 
-# 3. Backend (terminal 2) — lit DATABASE_URL et AI_SERVICE_URL dans ../.env
+# 3. Backend (terminal 2) — lit DATABASE_URL, AI_SERVICE_URL et ADMIN_* dans ../.env
 cd backend
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8080
@@ -107,7 +131,7 @@ npm run dev
 
 ```bash
 cd ai_service && python -m pytest -v     # 18 tests de la formule de score
-cd backend && python -m pytest -v        # 35 tests : prix, règles métier, routes HTTP
+cd backend && python -m pytest -v        # 55 tests : prix, règles métier, routes HTTP, connexion et rôles
 cd frontend && npm run build             # vérification stricte des types TypeScript + build
 ```
 
@@ -119,7 +143,9 @@ Chaque test suit le motif AAA (Arrange / Act / Assert). Le workflow
 ## API (résumé)
 
 Toutes les routes sont préfixées par `/api`. Erreurs au format `{"detail": "message en français"}`.
-Documentation complète avec exemples : [docs/api.md](docs/api.md) et Swagger sur `/docs`.
+Les routes du staff demandent l'en-tête `Authorization: Bearer <jeton>` (obtenu par
+`POST /api/auth/login`). Documentation complète avec exemples et tableau des accès par rôle :
+[docs/api.md](docs/api.md) et Swagger sur `/docs` (bouton **Authorize**).
 
 | Ressource | Routes |
 | --- | --- |
@@ -129,10 +155,14 @@ Documentation complète avec exemples : [docs/api.md](docs/api.md) et Swagger su
 | Réservation publique | `POST /api/bookings` |
 | Codes promo | `GET/POST /api/promo-codes` · `PATCH/DELETE /api/promo-codes/{id}` |
 | Statistiques | `GET /api/stats/dashboard` |
+| Messages de contact | `POST /api/contact-messages` (public) · `GET /api/contact-messages` · `DELETE /api/contact-messages/{id}` |
+| Connexion | `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me` |
+| Comptes staff | `GET/POST /api/admins` · `PUT/DELETE /api/admins/{id}` |
 | Santé | `GET /api/health` |
 
-Codes HTTP : 200, 201 (création), 204 (suppression), 400 (règle métier), 404, 409 (conflit :
-créneau déjà pris, transition de statut impossible, doublon), 422 (validation), 503 (scoring indisponible).
+Codes HTTP : 200, 201 (création), 204 (suppression), 400 (règle métier), 401 (non connecté),
+403 (rôle insuffisant), 404, 409 (conflit : créneau déjà pris, transition de statut impossible,
+doublon), 422 (validation), 503 (scoring indisponible).
 
 ## Score de priorité de confirmation
 
@@ -170,7 +200,7 @@ score = clamp(50 + bonus_fidélité − pénalité_annulations + bonus_urgence +
 padelpro-federateur/
 ├── backend/            API FastAPI : app/{routers,services,repositories,models,schemas}, tests/
 ├── ai_service/         Micro-service de scoring (scoring_service.py + tests)
-├── frontend/           SPA React : src/{models,services,components,pages,styles}, nginx.conf
+├── frontend/           SPA React : src/{models,services,auth,components,hooks,pages,styles}, public/images, nginx.conf
 ├── database/init.sql   Schéma PostgreSQL + données de départ
 ├── docs/               Cadrage, MoSCoW, modèle de données, architecture, API, scoring, équipe, soutenance
 ├── .github/            Modèle de Pull Request + workflow de tests
@@ -180,9 +210,15 @@ padelpro-federateur/
 
 ## Limites et perspectives
 
-- **Pas d'authentification** : l'espace staff (`/admin`) est accessible sans connexion
-  (story COULD US-09 non réalisée). Perspective : connexion par jeton avec rôles SuperAdmin / Réception.
-- Pas de paiement en ligne ni d'envoi d'e-mail ou de SMS (hors périmètre).
+- La connexion du staff est volontairement simple (jeton en base, 8 h) : pas de
+  « mot de passe oublié », pas de limite du nombre d'essais, jeton gardé dans le `localStorage`
+  du navigateur. Perspectives : limiter les essais de connexion, cookie `HttpOnly`.
+- Les messages de contact sont enregistrés mais **aucun e-mail n'est envoyé** ; le staff répond
+  depuis sa propre messagerie (lien « Répondre »).
+- Pas de paiement en ligne ni d'envoi de SMS (hors périmètre).
+- Les **photos** (`frontend/public/images/`) et les textes de présentation viennent du projet
+  d'origine ; leurs droits d'utilisation sont à vérifier avant toute mise en ligne publique.
+  Les noms de l'équipe sur la page « À propos » sont fictifs.
 - Le score de priorité est une règle simple et explicable, pas un modèle appris ;
   il pourrait être ajusté avec les vraies données du club.
 - Une seule devise (TND) et un seul club.

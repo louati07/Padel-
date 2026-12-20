@@ -6,9 +6,9 @@ PadelPro est composé de **quatre applications indépendantes**, chacune dans so
 
 | Tier | Application | Technologie | Rôle |
 | --- | --- | --- | --- |
-| Présentation | `frontend/` | React 18 + Vite + TypeScript, servi par Nginx | Pages publiques (terrains, réservation) et espace staff |
-| Métier | `backend/` | FastAPI + SQLAlchemy 2 + Pydantic 2 | API REST JSON, règles métier (prix, chevauchement, codes promo, statuts) |
-| Données | PostgreSQL 16 | `database/init.sql` | Stockage des terrains, clients, codes promo et réservations |
+| Présentation | `frontend/` | React 18 + Vite + TypeScript, servi par Nginx | Site public (accueil, terrains, réservation, à propos, contact) et espace staff avec connexion |
+| Métier | `backend/` | FastAPI + SQLAlchemy 2 + Pydantic 2 + bcrypt | API REST JSON, règles métier (prix, chevauchement, codes promo, statuts), connexion et rôles du staff |
+| Données | PostgreSQL 16 | `database/init.sql` | Terrains, clients, codes promo, réservations, messages de contact, comptes staff et sessions |
 | Décision | `ai_service/` | FastAPI + Pydantic 2 | Calcul du score de priorité de confirmation (0–100) |
 
 ```mermaid
@@ -54,6 +54,8 @@ Les erreurs métier sont des exceptions Python (`app/exceptions.py`). Un seul ge
 
 | Exception | Code HTTP | Exemple |
 | --- | --- | --- |
+| `UnauthorizedError` | 401 | Pas de jeton, jeton expiré, mauvais mot de passe |
+| `ForbiddenError` | 403 | Un réceptionniste appelle une route du SuperAdmin |
 | `NotFoundError` | 404 | Terrain #99 introuvable |
 | `BusinessRuleError` | 400 | Fin avant début, date passée, code promo invalide, terrain inactif |
 | `ConflictError` | 409 | Créneau déjà réservé, transition de statut impossible, doublon |
@@ -130,6 +132,54 @@ sequenceDiagram
   end
 ```
 
+### 3.3 Connexion du staff et protection des routes
+
+```mermaid
+sequenceDiagram
+  actor A as Réceptionniste
+  participant F as Frontend (LoginPage, apiClient)
+  participant R as Routeur auth
+  participant S as AuthService
+  participant DB as PostgreSQL
+
+  A->>F: Identifiant + mot de passe
+  F->>R: POST /api/auth/login
+  R->>S: login(username, password)
+  S->>DB: SELECT ... FROM admins WHERE username = ...
+  S->>S: bcrypt.checkpw(mot de passe, password_hash)
+  alt identifiant inconnu, mauvais mot de passe ou compte désactivé
+    S-->>F: 401 « Identifiant ou mot de passe incorrect. »
+  else correct
+    S->>S: jeton = secrets.token_urlsafe(32)
+    S->>DB: INSERT admin_sessions (sha256(jeton), expire dans 8 h)
+    S-->>F: 200 {token, expires_at, admin}
+    F->>F: garde le jeton (localStorage)
+  end
+  Note over F,R: Ensuite, chaque appel staff envoie « Authorization: Bearer jeton »
+  F->>R: GET /api/reservations
+  R->>S: get_current_admin → current_admin(jeton)
+  S->>DB: session valide pour sha256(jeton) ?
+  alt session absente ou expirée
+    R-->>F: 401 → le frontend efface le jeton et ouvre /admin/login?expired=1
+  else session valide
+    R-->>F: 200 JSON
+  end
+```
+
+Côté backend, la protection tient en deux **dépendances FastAPI** (`app/dependencies.py`) :
+
+- `get_current_admin` : lit l'en-tête `Authorization: Bearer ...` et renvoie le compte connecté, ou 401 ;
+- `require_super_admin` : appelle la précédente puis vérifie le rôle, ou 403.
+
+Elles sont posées sur un routeur entier (`dependencies=[Depends(get_current_admin)]`) ou sur une
+seule route (`DELETE /api/reservations/{id}` → `require_super_admin`). Les routeurs publics
+(`bookings`, `health`, lecture des terrains, envoi d'un message) n'en ont pas. Le tableau complet
+des accès est dans [api.md](api.md#authentification-et-rôles).
+
+Le premier SuperAdmin est créé au démarrage (`app/bootstrap.py`, appelé par le `lifespan` de
+`main.py`) à partir de `ADMIN_USERNAME` / `ADMIN_PASSWORD`, seulement si la table `admins` est
+vide : aucun mot de passe, même haché, n'est écrit dans le dépôt.
+
 ## 4. Ports
 
 | Service | Conteneur | Port dans le conteneur | Port sur la machine hôte | URL |
@@ -162,17 +212,27 @@ l'origine fait partie de la liste autorisée.
 
 Dans PadelPro, la liste vient de la variable d'environnement `CORS_ORIGINS`
 (`http://localhost:4200,http://localhost:3000` par défaut) et est donnée au `CORSMiddleware` de
-FastAPI dans `app/main.py`. Aucune origine n'est codée en dur, et `*` n'est pas utilisé.
+FastAPI dans `app/main.py`. Aucune origine n'est codée en dur, et `*` n'est pas utilisé pour les
+origines. Les en-têtes sont autorisés, dont `Authorization` qui transporte le jeton du staff.
 
 ## 6. Frontend
 
 | Dossier | Rôle |
 | --- | --- |
 | `src/models/` | Types TypeScript identiques aux schémas JSON de l'API |
-| `src/services/` | `apiClient.ts` est **le seul fichier qui appelle `fetch`** ; un service par ressource (`courtService`, `reservationService`…) |
-| `src/components/` | Composants réutilisables : `Navbar`, `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog` |
+| `src/services/` | `apiClient.ts` est **le seul fichier qui appelle `fetch`** (il ajoute le jeton du staff) ; un service par ressource (`courtService`, `reservationService`, `authService`…) ; `tokenStorage.ts` garde le jeton |
+| `src/auth/` | `AuthContext` : compte connecté, `login()`, `logout()`, partagés par toutes les pages |
+| `src/components/` | Mises en page `SiteLayout` (en-tête + pied de page du site public) et `AdminLayout` (barre latérale du staff) ; `RequireAuth` (garde des routes `/admin`) ; `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog`, `Icon`, `CountUp` |
 | `src/pages/` | Une page par route ; `pages/admin/` pour l'espace staff |
-| `src/styles/global.css` | Thème sombre repris du design d'origine |
+| `src/hooks/` | `useScrollReveal` : apparition des sections au défilement |
+| `src/styles/` | Thème sombre et feuilles de style reprises du site d'origine (`site`, `home`, `courts`, `booking`, `about`, `contact`, `admin`) + `app.css` pour les éléments propres à cette version |
+
+Routes : le site public (`/`, `/courts`, `/booking`, `/about`, `/contact`) est rendu dans
+`SiteLayout`. L'espace staff (`/admin/...`) est entouré de `RequireAuth` : sans compte connecté,
+l'utilisateur est envoyé vers `/admin/login`, puis ramené à la page demandée. Les pages
+`promo-codes` et `staff` exigent en plus le rôle SuperAdmin ; un réceptionniste ne voit pas leurs
+liens et voit les terrains en lecture seule. Ces contrôles côté navigateur ne servent qu'au
+confort : la vraie protection est faite par l'API (401 / 403).
 
 Les pages appellent les services, jamais `fetch` directement. Les erreurs de l'API
 (`{"detail": "..."}`) sont transformées en `ApiError` et affichées en français ; les champs
