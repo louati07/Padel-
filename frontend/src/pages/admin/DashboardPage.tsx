@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ErrorMessage from "../../components/ErrorMessage";
+import IconButton from "../../components/IconButton";
 import StatusBadge from "../../components/StatusBadge";
+import TopClientsCard from "../../components/TopClientsCard";
 import type { ReservationDetail } from "../../models/reservation";
 import type { DashboardStats } from "../../models/stats";
 import { ApiError } from "../../services/apiClient";
@@ -120,6 +122,8 @@ export default function DashboardPage() {
         </>
       )}
 
+      <TopClientsCard />
+
       <div className="card table-wrapper">
         <div style={{ padding: "18px 18px 0" }}>
           <h3 className="card-title-sm">Planning du jour</h3>
@@ -139,7 +143,7 @@ export default function DashboardPage() {
           <tbody>
             {today.map((r) => (
               <tr key={r.id}>
-                <td>
+                <td className="nowrap">
                   {r.start_time} – {r.end_time}
                 </td>
                 <td>{r.court.name}</td>
@@ -147,14 +151,12 @@ export default function DashboardPage() {
                   {r.client.first_name} {r.client.last_name}
                 </td>
                 <td>{formatHours(r.duration_hours)}</td>
-                <td className="accent-text">{formatMoney(r.total_price)}</td>
+                <td className="accent-text nowrap">{formatMoney(r.total_price)}</td>
                 <td>
                   <StatusBadge status={r.status} />
                 </td>
                 <td>
-                  <Link to={`/admin/reservations/${r.id}`} className="btn btn-secondary btn-sm">
-                    Détail
-                  </Link>
+                  <IconButton icon="eye" label={`Voir le détail de la réservation #${r.id}`} to={`/admin/reservations/${r.id}`} />
                 </td>
               </tr>
             ))}
