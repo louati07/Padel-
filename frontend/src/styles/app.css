@@ -474,3 +474,14 @@
   color: var(--text-secondary);
   white-space: pre-line; /* keep the line breaks typed by the visitor */
 }
+
+/* Badge posé sur une photo : fond sombre pour rester lisible */
+.court-card-image .badge {
+  background: rgba(10, 10, 15, 0.75);
+  backdrop-filter: blur(6px);
+}
+
+/* Détail du calcul sous « Total estimé » : plus lisible que la couleur d'origine */
+.price-sub {
+  color: var(--muted);
+}
