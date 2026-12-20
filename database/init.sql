@@ -63,6 +63,20 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Articles de la boutique du club (US-16) : affichés sur le site, vendus à l'accueil.
+-- Le stock ne peut pas devenir négatif ; image_url vide = illustration de la catégorie.
+CREATE TABLE IF NOT EXISTS products (
+    id           SERIAL PRIMARY KEY,
+    name         VARCHAR(120)  NOT NULL UNIQUE,
+    category     VARCHAR(20)   NOT NULL
+                 CHECK (category IN ('Racket', 'Balls', 'Grip', 'Bag', 'Accessory')),
+    description  VARCHAR(500)  NOT NULL DEFAULT '',
+    price        NUMERIC(8,2)  NOT NULL CHECK (price > 0),
+    stock        INTEGER       NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    is_active    BOOLEAN       NOT NULL DEFAULT TRUE,
+    image_url    VARCHAR(255)
+);
+
 -- Comptes du personnel (US-09). AUCUNE ligne n'est insérée ici : au démarrage, l'API crée
 -- le premier SuperAdmin à partir de ADMIN_USERNAME / ADMIN_PASSWORD (.env), avec un hachage
 -- bcrypt calculé à ce moment-là. Aucun mot de passe, même haché, n'est donc dans ce fichier.
@@ -141,3 +155,20 @@ INSERT INTO reservations (client_id, court_id, booking_date, start_time, end_tim
 INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES
 ('Salma Kefi',   'salma.kefi@email.com',   'Cours pour débutants',  'Bonjour, proposez-vous des cours collectifs pour adultes débutants le samedi matin ?', CURRENT_TIMESTAMP - INTERVAL '1 day'),
 ('Youssef Amri', 'youssef.amri@email.com', 'Tournoi d''entreprise', 'Nous aimerions organiser un tournoi interne pour 16 personnes. Quelles sont vos disponibilités en janvier ?', CURRENT_TIMESTAMP - INTERVAL '3 hours');
+
+-- Articles de la boutique : un article en rupture (stock 0) et deux en stock bas pour la démo.
+-- Noms génériques (aucune marque réelle) ; les illustrations sont dans frontend/public/images/store/.
+INSERT INTO products (name, category, description, price, stock, image_url) VALUES
+('Raquette Control Pro',          'Racket',    'Forme ronde, mousse EVA souple : un maximum de contrôle pour les joueurs réguliers.', 690.00, 4, '/images/store/racket-blue.svg'),
+('Raquette Power Carbon',         'Racket',    'Forme diamant et cadre en carbone : la puissance pour les smashs.', 890.00, 2, '/images/store/racket-lime.svg'),
+('Raquette Débutant Light',       'Racket',    'Légère (345 g) et tolérante : idéale pour découvrir le padel.', 350.00, 7, '/images/store/racket-violet.svg'),
+('Tube de 3 balles Pro',          'Balls',     'Balles pressurisées, homologuées pour la compétition.', 25.00, 40, '/images/store/balls-tube.svg'),
+('Pack de 4 tubes de balles',     'Balls',     '12 balles pour toute la saison, à prix réduit.', 90.00, 0, '/images/store/balls-pack.svg'),
+('Surgrips (lot de 3)',           'Grip',      'Fins et absorbants : une bonne prise en main même quand il fait chaud.', 18.00, 25, '/images/store/grip.svg'),
+('Grip de remplacement Confort',  'Grip',      'Grip épais avec amorti, pour soulager le poignet.', 25.00, 12, '/images/store/grip.svg'),
+('Sac thermique PadelPro',        'Bag',       'Deux compartiments isolés pour protéger 4 raquettes de la chaleur.', 180.00, 5, '/images/store/bag.svg'),
+('Sac à dos padel',               'Bag',       'Compartiment raquette, poche chaussures et porte-gourde.', 140.00, 3, '/images/store/backpack.svg'),
+('Bande de protection de cadre',  'Accessory', 'Film transparent qui protège le cadre des chocs contre les vitres et le sol.', 15.00, 30, '/images/store/protector.svg'),
+('Poignets éponge (paire)',       'Accessory', 'Absorbent la transpiration pour garder les mains sèches.', 20.00, 18, '/images/store/wristbands.svg'),
+('Bandeau éponge',                'Accessory', 'Bandeau élastique, garde la sueur loin des yeux.', 15.00, 10, '/images/store/headband.svg'),
+('Gourde isotherme 750 ml',       'Accessory', 'Garde l''eau fraîche pendant 12 h, aux couleurs du club.', 45.00, 8, '/images/store/bottle.svg');
