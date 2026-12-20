@@ -94,6 +94,15 @@ class ReservationRepository:
         return {day: count for day, count in self.db.execute(query)}
 
     # ---- Writes ---------------------------------------------------------------
+    def count_by_status(self, start: date, end: date) -> dict[str, int]:
+        """{status: number of reservations} with GROUP BY status, booking_date between start and end."""
+        query = (
+            select(Reservation.status, func.count())
+            .where(Reservation.booking_date.between(start, end))
+            .group_by(Reservation.status)
+        )
+        return {status: count for status, count in self.db.execute(query)}
+
     def save(self, reservation: Reservation) -> Reservation:
         """INSERT/UPDATE then COMMIT. Changes made to the linked promo or client objects
         (e.g. promo.is_used = True) are saved in the SAME transaction."""

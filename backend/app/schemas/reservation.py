@@ -65,6 +65,7 @@ class ClientSummary(BaseModel):
     first_name: str
     last_name: str
     email: str
+    phone: str
 
     model_config = ConfigDict(from_attributes=True)
 

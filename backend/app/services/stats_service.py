@@ -7,6 +7,7 @@ from app.schemas.stats import DashboardStats, DayCount
 
 # Same rule as the legacy dashboard: only confirmed or completed bookings bring money
 REVENUE_STATUSES = ("Confirmed", "Completed")
+ALL_STATUSES = ("Pending", "Confirmed", "Cancelled", "Completed")
 
 
 class StatsService:
@@ -20,8 +21,11 @@ class StatsService:
     def dashboard(self, today: date | None = None) -> DashboardStats:
         today = today or date.today()
         first_of_month = today.replace(day=1)
+        next_month = (first_of_month + timedelta(days=32)).replace(day=1)
+        last_of_month = next_month - timedelta(days=1)
         week_start = today - timedelta(days=6)
         per_day = self.reservations.count_by_day(week_start, today)
+        per_status = self.reservations.count_by_status(first_of_month, last_of_month)
 
         return DashboardStats(
             total_today=self.reservations.count_on_date(today),
@@ -36,4 +40,6 @@ class StatsService:
                 DayCount(date=week_start + timedelta(days=i), count=per_day.get(week_start + timedelta(days=i), 0))
                 for i in range(7)
             ],
+            # The 4 statuses are always present (0 if none this month)
+            month_by_status={status: per_status.get(status, 0) for status in ALL_STATUSES},
         )
