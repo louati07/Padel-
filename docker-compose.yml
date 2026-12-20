@@ -44,6 +44,9 @@ services:
       DATABASE_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
       AI_SERVICE_URL: http://ai-service:8000
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200,http://localhost:3000}
+      # Premier SuperAdmin (créé seulement si la table admins est vide) : à définir dans .env
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Définissez ADMIN_USERNAME dans .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Définissez ADMIN_PASSWORD dans .env}
     ports:
       - "8080:8080"
     depends_on:

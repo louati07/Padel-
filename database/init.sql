@@ -63,6 +63,29 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Comptes du personnel (US-09). AUCUNE ligne n'est insérée ici : au démarrage, l'API crée
+-- le premier SuperAdmin à partir de ADMIN_USERNAME / ADMIN_PASSWORD (.env), avec un hachage
+-- bcrypt calculé à ce moment-là. Aucun mot de passe, même haché, n'est donc dans ce fichier.
+CREATE TABLE IF NOT EXISTS admins (
+    id             SERIAL PRIMARY KEY,
+    username       VARCHAR(50)  NOT NULL UNIQUE,
+    password_hash  VARCHAR(100) NOT NULL,
+    role           VARCHAR(20)  NOT NULL DEFAULT 'Receptionist'
+                   CHECK (role IN ('SuperAdmin', 'Receptionist')),
+    is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Connexions staff : on garde l'empreinte SHA-256 du jeton (jamais le jeton lui-même).
+-- Compte supprimé -> ses sessions sont supprimées (CASCADE).
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    id          SERIAL PRIMARY KEY,
+    admin_id    INTEGER     NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
+    token_hash  VARCHAR(64) NOT NULL UNIQUE,
+    expires_at  TIMESTAMP   NOT NULL,
+    created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Index utilisés par la détection de chevauchement (terrain + date) et l'historique client.
 CREATE INDEX IF NOT EXISTS idx_reservations_court_date ON reservations (court_id, booking_date);
 CREATE INDEX IF NOT EXISTS idx_reservations_client     ON reservations (client_id);
