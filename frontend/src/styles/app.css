@@ -1,0 +1,476 @@
+/* ============================================================
+   PadelPro — styles propres à cette application
+   (espace staff, badges, tableaux, boîte de confirmation).
+   Les couleurs (--accent, --card…) viennent de site.css, le design d'origine.
+   Ce fichier est chargé en dernier : il complète les fichiers repris.
+   ============================================================ */
+
+:root {
+  --neutral-bg: rgba(107, 107, 122, 0.15);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.accent-text {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---- Pages de l'espace staff ---- */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+
+.page-title span {
+  color: var(--accent);
+}
+
+.page-subtitle {
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+}
+
+.card {
+  margin-bottom: 20px;
+}
+
+/* ---- Boutons d'action (tableaux staff) ---- */
+.btn {
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-success {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: rgba(0, 229, 160, 0.3);
+}
+
+.btn-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: rgba(255, 184, 0, 0.3);
+}
+
+.btn-danger {
+  background: var(--error-bg);
+  color: var(--error);
+  border-color: rgba(255, 77, 109, 0.3);
+}
+
+.btn-success:hover,
+.btn-warning:hover,
+.btn-danger:hover {
+  filter: brightness(1.25);
+}
+
+.btn-sm {
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---- Formulaires staff ---- */
+.form-compact {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.form-input {
+  color-scheme: dark; /* calendrier et horloge en thème sombre */
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* ---- Messages ---- */
+.alert {
+  display: block;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.alert-error {
+  background: var(--error-bg);
+  border-color: rgba(255, 77, 109, 0.3);
+  color: var(--error);
+}
+
+.alert-success {
+  background: var(--success-bg);
+  border-color: rgba(0, 229, 160, 0.3);
+  color: var(--success);
+}
+
+.alert-success p {
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ---- Tableaux ---- */
+.table-wrapper {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th {
+  font-family: var(--font-alt);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 12px 14px;
+  text-align: left;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.admin-table td {
+  font-size: 13px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  vertical-align: top;
+}
+
+.admin-table tbody tr:hover td {
+  background: rgba(200, 255, 0, 0.02);
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--muted);
+  padding: 32px;
+}
+
+/* ---- Badges de statut ---- */
+.badge {
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.badge-confirmed,
+.badge-active {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: rgba(0, 229, 160, 0.2);
+}
+
+.badge-pending {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: rgba(255, 184, 0, 0.2);
+}
+
+.badge-cancelled,
+.badge-inactive {
+  background: var(--error-bg);
+  color: var(--error);
+  border-color: rgba(255, 77, 109, 0.2);
+}
+
+.badge-completed {
+  background: var(--accent-2-dim);
+  color: var(--accent-2);
+  border-color: rgba(108, 99, 255, 0.2);
+}
+
+.badge-used {
+  background: var(--neutral-bg);
+  color: var(--muted);
+}
+
+/* ---- Badges du score de priorité ---- */
+.score-cell {
+  min-width: 150px;
+}
+
+.score-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.score-haute {
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid rgba(0, 229, 160, 0.35);
+}
+
+.score-moyenne {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid rgba(255, 184, 0, 0.35);
+}
+
+.score-basse {
+  background: var(--error-bg);
+  color: var(--error);
+  border: 1px solid rgba(255, 77, 109, 0.35);
+}
+
+.score-unavailable,
+.score-loading {
+  background: var(--neutral-bg);
+  color: var(--muted);
+  cursor: default;
+}
+
+.score-details {
+  margin-top: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.score-reco {
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.score-details ul {
+  list-style: none;
+}
+
+.score-details li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- Tableau de bord ---- */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all var(--duration);
+}
+
+.kpi-card:hover {
+  border-color: var(--border-light);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-label {
+  font-family: var(--font-alt);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1;
+}
+
+.kpi-value.accent {
+  color: var(--accent);
+}
+
+.kpi-value.success {
+  color: var(--success);
+}
+
+.kpi-value.warning {
+  color: var(--warning);
+}
+
+.kpi-value.info {
+  color: var(--accent-2);
+}
+
+.kpi-value.purple {
+  color: #a66bd3;
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 180px;
+  margin-top: 16px;
+}
+
+.bar-column {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 100%;
+  max-width: 48px;
+  min-height: 2px;
+  background: linear-gradient(180deg, var(--accent), rgba(200, 255, 0, 0.3));
+  border-radius: 6px 6px 2px 2px;
+}
+
+.bar-count {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.bar-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Boîte de confirmation ---- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3000;
+  padding: 16px;
+}
+
+.dialog {
+  background: var(--card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 440px;
+  width: 100%;
+  box-shadow: var(--shadow-md);
+}
+
+.dialog h3 {
+  font-family: var(--font-alt);
+  font-size: 17px;
+}
+
+.dialog p {
+  color: var(--text-secondary);
+  margin: 8px 0 20px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- Petits écrans ---- */
+@media (max-width: 760px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Ajouts aux pages publiques ---- */
+.page-hero .section-label,
+.values-header .section-label,
+.team-header .section-label {
+  justify-content: center;
+}
+
+.values-header .section-title,
+.team-header .section-title {
+  text-align: center;
+}
+
+.promo-wrap {
+  display: block;
+}
+
+.promo-code-display {
+  font-family: var(--font-alt);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.message-body {
+  color: var(--text-secondary);
+  white-space: pre-line; /* keep the line breaks typed by the visitor */
+}
