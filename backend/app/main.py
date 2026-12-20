@@ -45,7 +45,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Every DomainError raised by a service becomes a clean JSON error (400/404/409/503)
+# Every DomainError raised by a service becomes a clean JSON error (400/401/403/404/409/503)
 app.add_exception_handler(DomainError, domain_error_handler)
 
 app.include_router(auth.router)

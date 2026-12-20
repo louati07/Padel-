@@ -1,7 +1,8 @@
 """
 Application settings, read from environment variables.
 
-- In Docker, docker-compose.yml passes DATABASE_URL, AI_SERVICE_URL and CORS_ORIGINS.
+- In Docker, docker-compose.yml passes DATABASE_URL, AI_SERVICE_URL, CORS_ORIGINS,
+  ADMIN_USERNAME and ADMIN_PASSWORD.
 - In local development, they are read from the .env file at the project root
   (copied from .env.example).
 
