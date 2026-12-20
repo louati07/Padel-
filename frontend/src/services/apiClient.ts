@@ -70,9 +70,11 @@ async function request<T>(path: string, method: string, body?: unknown): Promise
     throw new ApiError(0, "Impossible de joindre l'API. Le backend est-il démarré ?");
   }
   if (response.status === 401 && token) {
-    // The token we sent is no longer valid (expired or logged out): back to the login page
+    // The token we sent is no longer valid (expired or logged out): forget it.
+    // Only the staff area needs a login; a visitor of the public site stays where they are.
     tokenStorage.clear();
-    if (!window.location.pathname.startsWith("/admin/login")) {
+    const path = window.location.pathname;
+    if (path.startsWith("/admin") && !path.startsWith("/admin/login")) {
       window.location.assign("/admin/login?expired=1");
     }
   }
