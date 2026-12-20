@@ -5,7 +5,7 @@ export type ReservationStatus = "Pending" | "Confirmed" | "Cancelled" | "Complet
 
 export interface ReservationDetail {
   id: number;
-  client: { id: number; first_name: string; last_name: string; email: string };
+  client: { id: number; first_name: string; last_name: string; email: string; phone: string };
   court: { id: number; name: string; surface_type: SurfaceType; hourly_rate: number };
   promo_code: string | null;
   booking_date: string; // "YYYY-MM-DD"

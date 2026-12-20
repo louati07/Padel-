@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import ErrorMessage from "../../components/ErrorMessage";
 import ScoreBadge from "../../components/ScoreBadge";
@@ -345,7 +346,11 @@ export default function ReservationsPage() {
           <tbody>
             {reservations.map((r) => (
               <tr key={r.id}>
-                <td className="muted">{r.id}</td>
+                <td>
+                  <Link to={`/admin/reservations/${r.id}`} title="Voir le détail">
+                    #{r.id}
+                  </Link>
+                </td>
                 <td>
                   <strong>
                     {r.client.first_name} {r.client.last_name}

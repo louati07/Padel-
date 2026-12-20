@@ -11,6 +11,7 @@ import CourtsAdminPage from "./pages/admin/CourtsAdminPage";
 import DashboardPage from "./pages/admin/DashboardPage";
 import MessagesPage from "./pages/admin/MessagesPage";
 import PromoCodesPage from "./pages/admin/PromoCodesPage";
+import ReservationDetailPage from "./pages/admin/ReservationDetailPage";
 import ReservationsPage from "./pages/admin/ReservationsPage";
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="reservations" element={<ReservationsPage />} />
+        <Route path="reservations/:id" element={<ReservationDetailPage />} />
         <Route path="clients" element={<ClientsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="courts" element={<CourtsAdminPage />} />

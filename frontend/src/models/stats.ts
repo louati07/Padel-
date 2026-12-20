@@ -13,4 +13,5 @@ export interface DashboardStats {
   total_clients: number;
   active_courts: number;
   last_7_days: DayCount[];
+  month_by_status: Record<string, number>; // {"Pending": 3, "Confirmed": 5, ...}
 }
