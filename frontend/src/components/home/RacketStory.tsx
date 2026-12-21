@@ -27,7 +27,9 @@ const STAGES = [
 ];
 
 function canUseWebGL(): boolean {
-  return document.createElement("canvas").getContext("webgl2") !== null;
+  const context = document.createElement("canvas").getContext("webgl2");
+  context?.getExtension("WEBGL_lose_context")?.loseContext(); // only a test: free it at once
+  return context !== null;
 }
 
 /** Scroll story: a racket comes apart, then the three rackets of the shop are presented. */

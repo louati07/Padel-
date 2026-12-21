@@ -132,6 +132,11 @@ export default function RacketCanvas({ progress, linesRef, partsRef }: Props) {
       sizes.disconnect();
       renderer.setAnimationLoop(null);
       renderer.dispose();
+      // Browsers allow about 16 live 3D contexts: give this one back once the canvas has left the page
+      // (in development, StrictMode runs this cleanup once while the canvas is still there)
+      setTimeout(() => {
+        if (!canvas.isConnected) renderer.forceContextLoss();
+      });
     };
   }, [progress, linesRef, partsRef]);
 
