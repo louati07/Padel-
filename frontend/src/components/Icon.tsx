@@ -205,6 +205,13 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   minus: <line x1="5" y1="12" x2="19" y2="12" />,
+  play: <polygon points="7 4 20 12 7 20" />,
+  pause: (
+    <>
+      <line x1="8" y1="5" x2="8" y2="19" />
+      <line x1="16" y1="5" x2="16" y2="19" />
+    </>
+  ),
   close: (
     <>
       <line x1="18" y1="6" x2="6" y2="18" />
