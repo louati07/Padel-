@@ -66,11 +66,13 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 27%;
+    bottom: calc(clamp(24px, 6vh, 56px) + 92px); /* juste au-dessus du texte et du bouton */
     padding: 0 clamp(16px, 4vw, 64px);
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: min(23vw, 40vh);
+    /* aussi grand que possible entre l'en-tête et le texte du bas : les deux lignes font 1,75em */
+    font-size: min(23vw, calc((100vh - var(--header-h) - 170px) / 1.75));
+    font-size: min(23vw, calc((100svh - var(--header-h) - 170px) / 1.75));
     line-height: 0.82;
     color: #fff;
     pointer-events: none;
