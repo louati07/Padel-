@@ -159,9 +159,9 @@ INSERT INTO contact_messages (name, email, subject, message, created_at) VALUES
 -- Articles de la boutique : un article en rupture (stock 0) et deux en stock bas pour la démo.
 -- Noms génériques (aucune marque réelle) ; les illustrations sont dans frontend/public/images/store/.
 INSERT INTO products (name, category, description, price, stock, image_url) VALUES
-('Raquette Control Pro',          'Racket',    'Forme ronde, mousse EVA souple : un maximum de contrôle pour les joueurs réguliers.', 690.00, 4, '/images/store/racket-blue.svg'),
-('Raquette Power Carbon',         'Racket',    'Forme diamant et cadre en carbone : la puissance pour les smashs.', 890.00, 2, '/images/store/racket-lime.svg'),
-('Raquette Débutant Light',       'Racket',    'Légère (345 g) et tolérante : idéale pour découvrir le padel.', 350.00, 7, '/images/store/racket-violet.svg'),
+('Raquette Control Pro',          'Racket',    'Forme ronde, mousse EVA souple : un maximum de contrôle pour les joueurs réguliers.', 690.00, 4, '/images/store/racket-silver.webp'),
+('Raquette Power Carbon',         'Racket',    'Forme diamant et cadre en carbone : la puissance pour les smashs.', 890.00, 2, '/images/store/racket-gold.webp'),
+('Raquette Débutant Light',       'Racket',    'Légère (345 g) et tolérante : idéale pour découvrir le padel.', 350.00, 7, '/images/store/racket-lime.webp'),
 ('Tube de 3 balles Pro',          'Balls',     'Balles pressurisées, homologuées pour la compétition.', 25.00, 40, '/images/store/balls-tube.svg'),
 ('Pack de 4 tubes de balles',     'Balls',     '12 balles pour toute la saison, à prix réduit.', 90.00, 0, '/images/store/balls-pack.svg'),
 ('Surgrips (lot de 3)',           'Grip',      'Fins et absorbants : une bonne prise en main même quand il fait chaud.', 18.00, 25, '/images/store/grip.svg'),

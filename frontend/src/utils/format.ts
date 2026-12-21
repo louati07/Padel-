@@ -73,7 +73,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_IMAGES: Record<string, string> = {
-  Racket: "/images/store/racket-lime.svg",
+  Racket: "/images/store/racket-lime.webp",
   Balls: "/images/store/balls-tube.svg",
   Grip: "/images/store/grip.svg",
   Bag: "/images/store/bag.svg",

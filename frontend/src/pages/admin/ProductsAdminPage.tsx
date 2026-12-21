@@ -25,9 +25,9 @@ const EMPTY_FORM: ProductForm = { name: "", category: "Balls", description: "", 
 
 // Illustrations shipped with the site (frontend/public/images/store), proposed in the image field
 const STORE_IMAGES = [
-  "racket-blue", "racket-lime", "racket-violet", "balls-tube", "balls-pack", "grip",
-  "bag", "backpack", "protector", "wristbands", "headband", "bottle",
-].map((name) => `/images/store/${name}.svg`);
+  "racket-silver.webp", "racket-lime.webp", "racket-gold.webp", "balls-tube.svg", "balls-pack.svg", "grip.svg",
+  "bag.svg", "backpack.svg", "protector.svg", "wristbands.svg", "headband.svg", "bottle.svg",
+].map((file) => `/images/store/${file}`);
 
 function errorText(err: unknown): string {
   return err instanceof ApiError ? err.detail : "Erreur inattendue";
