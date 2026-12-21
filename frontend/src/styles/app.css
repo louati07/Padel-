@@ -775,6 +775,51 @@ button:focus-visible,
   flex-wrap: nowrap;
 }
 
+/* Réglage « moins d'animations » du système : pas de défilement animé, tout est visible d'emblée */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal,
+  .reveal-left,
+  .reveal-right {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* En-tête plus fin dès que la page défile : plus de place pour le contenu */
+:root {
+  --header-small: 76px;
+}
+
+.site-header {
+  transition: height 0.35s var(--ease-out), background 0.3s;
+}
+
+.logo .logo-icon {
+  transition: width 0.35s var(--ease-out), height 0.35s var(--ease-out);
+}
+
+@media (min-width: 769px) {
+  .site-header.scrolled {
+    height: var(--header-small);
+  }
+
+  .site-header.scrolled .logo-icon {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --header-small: 64px;
+  }
+}
+
 /* Un grand tableau ne change pas de fond au survol (la colonne collée resterait d'une autre couleur) */
 .table-wrapper.card:hover {
   background: var(--card);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "../utils/motion";
 
 interface Props {
   target: number;
@@ -13,6 +14,10 @@ export default function CountUp({ target, suffix = "" }: Props) {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
+    if (prefersReducedMotion()) {
+      setValue(target);
+      return;
+    }
     let timer: number | undefined;
 
     const observer = new IntersectionObserver(

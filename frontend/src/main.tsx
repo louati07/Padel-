@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 // Order matters: the original design first, then this app's own additions
+import "lenis/dist/lenis.css";
 import "./styles/site.css";
 import "./styles/home.css";
 import "./styles/courts.css";

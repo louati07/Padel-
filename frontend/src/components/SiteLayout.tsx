@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useSmoothScroll } from "../hooks/useSmoothScroll";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 
@@ -7,10 +7,7 @@ import SiteHeader from "./SiteHeader";
 export default function SiteLayout() {
   const { pathname } = useLocation();
 
-  // Start each new page at the top
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  useSmoothScroll(pathname);
 
   return (
     <>
