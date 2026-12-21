@@ -21,10 +21,11 @@ sont commencées que lorsque tout le reste est terminé et testé.
 | COULD | US-16 | En tant que joueur, je consulte la boutique du club (raquettes, balles, grips, sacs, accessoires) avec le prix et la disponibilité ; en tant que staff, je gère les articles et j'enregistre les ventes et les livraisons. | Page `/shop` (filtres par rayon, fiche article, « Réserver cet article » → Contact) ; page staff Boutique : le SuperAdmin crée, modifie, masque et supprime ; les deux rôles changent le stock. Stock jamais négatif (409). | ✅ |
 | COULD | US-17 | En tant que staff, je vois les « Top fans » : les clients qui viennent le plus souvent. | `GET /api/stats/top-clients` : classement par nombre de venues confirmées ou terminées, puis par montant dépensé ; carte au tableau de bord avec lien vers leurs réservations. | ✅ |
 | COULD | US-18 | En tant que staff, j'utilise une interface plus claire : actions en icônes explicites, terrains présentés en grandes cartes avec photo. | Chaque icône a une infobulle et un libellé lu par les lecteurs d'écran, une couleur = un sens (vert confirmer, orange annuler/fermer, rouge supprimer), une légende, confirmation avant d'annuler. Page Terrains staff en cartes comme la page publique. | ✅ |
+| COULD | US-19 | En tant que visiteur, je découvre le club sur une page d'accueil marquante : vidéo d'ouverture, défilement fluide, terrains, raquette 3D reliée à la boutique. | Lisible sur ordinateur et téléphone ; utilisable au clavier ; version sans animation si le système le demande ; aucune erreur dans la console. | ✅ |
 | WON'T | US-11 | Formulaire de contact avec envoi d'e-mail SMTP. | Exclu (nécessite des secrets, aucun intérêt pour l'évaluation). US-13 enregistre le message sans l'envoyer. | — |
 | WON'T | US-12 | Paiement en ligne (réservations et boutique), application mobile, chat temps réel, téléversement d'images. | Exclu. La boutique (US-16) se paie à l'accueil du club. | — |
 
-US-13 à US-18 ont été ajoutées après la séance 7, une fois toutes les MUST et SHOULD livrées.
+US-13 à US-19 ont été ajoutées après la séance 7, une fois toutes les MUST et SHOULD livrées.
 
 ## Découpage prévisionnel par séance
 
@@ -40,3 +41,4 @@ US-13 à US-18 ont été ajoutées après la séance 7, une fois toutes les MUST
 | Après S7 | `feature/ui-legacy-design` | US-13, US-14, US-15 : design d'origine, page Contact, fiche réservation. |
 | Après S7 | `feature/staff-auth` | US-09 : connexion du staff, rôles, gestion des comptes. |
 | Après S7 | `feature/shop-and-staff-ux` | US-16, US-17, US-18 : boutique, top fans, actions en icônes et terrains en cartes. |
+| Après S7 | `feature/landing-3d` | US-19 : page d'accueil avec vidéo, défilement fluide et raquettes 3D. |

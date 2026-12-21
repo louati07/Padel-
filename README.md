@@ -23,7 +23,7 @@ Détail de la répartition : [docs/repartition_equipe.md](docs/repartition_equip
 | Base de données | PostgreSQL (`postgres:16-alpine`) | 16 |
 | API backend | Python + FastAPI + SQLAlchemy + Pydantic + psycopg + httpx | Python 3.12 · FastAPI 0.168 · SQLAlchemy 2.1 · Pydantic 2.14 · psycopg 3.3 |
 | Service de scoring | Python + FastAPI + Pydantic (micro-service séparé) | Python 3.12 · FastAPI 0.168 |
-| Frontend | React + Vite + TypeScript + react-router-dom | React 18.3 · Vite 8 · TypeScript 5.9 · Node 20 |
+| Frontend | React + Vite + TypeScript + react-router-dom ; three.js (3D) et Lenis (défilement fluide) sur le site public | React 18.3 · Vite 8 · TypeScript 5.9 · Node 20 · three 0.188 · Lenis 1.3 |
 | Tests | pytest, `unittest.mock`, `TestClient` de FastAPI | pytest 9.2 |
 | Conteneurs | Docker + docker compose v2, Dockerfiles multi-étapes, Nginx pour le SPA | — |
 
@@ -61,6 +61,7 @@ et sorties. Détails, diagrammes de séquence et explication de CORS : [docs/arc
 | COULD | Boutique (raquettes, balles, grips, sacs, accessoires) : catalogue public, gestion des articles et du stock par le staff | ✅ |
 | COULD | « Top fans » : classement des clients les plus fidèles au tableau de bord | ✅ |
 | COULD | Espace staff : actions en icônes avec infobulles, terrains présentés en cartes avec photo | ✅ |
+| COULD | Page d'accueil animée : vidéo d'ouverture, défilement fluide, terrains en cartes superposées, raquette 3D qui se démonte | ✅ |
 | WON'T | Envoi d'e-mails (SMTP), paiement en ligne (y compris pour la boutique), application mobile | — |
 
 Backlog complet : [docs/matrice_moscow_backlog.md](docs/matrice_moscow_backlog.md).
@@ -204,7 +205,7 @@ score = clamp(50 + bonus_fidélité − pénalité_annulations + bonus_urgence +
 padelpro-federateur/
 ├── backend/            API FastAPI : app/{routers,services,repositories,models,schemas}, tests/
 ├── ai_service/         Micro-service de scoring (scoring_service.py + tests)
-├── frontend/           SPA React : src/{models,services,auth,components,hooks,pages,styles}, public/images, nginx.conf
+├── frontend/           SPA React : src/{models,services,auth,components,hooks,three,utils,pages,styles}, public/{images,video}, nginx.conf
 ├── database/init.sql   Schéma PostgreSQL + données de départ
 ├── docs/               Cadrage, MoSCoW, modèle de données, architecture, API, scoring, équipe, soutenance
 ├── .github/            Modèle de Pull Request + workflow de tests
@@ -224,14 +225,28 @@ padelpro-federateur/
   l'accueil ; le staff enregistre la vente (stock − 1). Perspective : commandes « click & collect ».
 - Le classement « Top fans » ne compte que les réservations confirmées ou terminées ; avec les
   13 réservations de démonstration il reste court (un client à 3 venues, les autres à 1).
-- Les illustrations de la boutique (`frontend/public/images/store/`) sont des dessins SVG
-  originaux, sans marque réelle.
-- Les **photos** (`frontend/public/images/`) et les textes de présentation viennent du projet
-  d'origine ; leurs droits d'utilisation sont à vérifier avant toute mise en ligne publique.
+- Les images de la boutique (`frontend/public/images/store/`) sont originales et sans marque
+  réelle : dessins SVG pour les accessoires, rendus de notre modèle 3D pour les trois raquettes.
+- Les chiffres de l'accueil (500+ membres, 50+ tournois, 12 coachs) sont des textes de
+  présentation ; seul le nombre de terrains vient de la base.
+- Les **photos des terrains** (`frontend/public/images/court-*.jpg`) et les textes de présentation
+  viennent du projet d'origine ; leurs droits d'utilisation sont à vérifier avant toute mise en
+  ligne publique. Les photos et la vidéo de l'accueil ont leurs sources ci-dessous.
   Les noms de l'équipe sur la page « À propos » sont fictifs.
 - Le score de priorité est une règle simple et explicable, pas un modèle appris ;
   il pourrait être ajusté avec les vraies données du club.
 - Une seule devise (TND) et un seul club.
+
+## Crédits de la page d'accueil
+
+| Fichier (`frontend/public/`) | Source |
+| --- | --- |
+| `video/hero.mp4`, `video/hero-mobile.mp4` | Vidéo fournie et montée par l'équipe, puis compressée. Le nom du fichier d'origine correspond à la vidéo Pexels n° 13737627 (*source et licence à confirmer par l'équipe*) |
+| `images/home/rackets.webp` | Pexels, photo n° 39558863 |
+| `images/home/coach.webp` | Pexels, photo n° 35248288 — Anhelina Vasylyk |
+| `images/home/smash.webp` | Unsplash, photo `aYTK2HNocNw` — Vincenzo Morelli |
+| `images/home/net.webp` | Unsplash, photo `3sSbRisCnmE` — Oskar Hagberg |
+| Raquettes 3D | Modélisées en code pour ce projet (`frontend/src/three/racketModel.ts`), sans marque réelle |
 
 ## Origine du projet
 

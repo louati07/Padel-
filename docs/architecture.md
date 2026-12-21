@@ -222,9 +222,10 @@ origines. Les en-têtes sont autorisés, dont `Authorization` qui transporte le 
 | `src/models/` | Types TypeScript identiques aux schémas JSON de l'API |
 | `src/services/` | `apiClient.ts` est **le seul fichier qui appelle `fetch`** (il ajoute le jeton du staff) ; un service par ressource (`courtService`, `reservationService`, `authService`…) ; `tokenStorage.ts` garde le jeton |
 | `src/auth/` | `AuthContext` : compte connecté, `login()`, `logout()`, partagés par toutes les pages |
-| `src/components/` | Mises en page `SiteLayout` (en-tête + pied de page du site public) et `AdminLayout` (barre latérale du staff) ; `RequireAuth` (garde des routes `/admin`) ; `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog`, `Modal`, `Icon`, `IconButton`, `CountUp`, `TopClientsCard` |
+| `src/components/` | Mises en page `SiteLayout` (en-tête + pied de page du site public) et `AdminLayout` (barre latérale du staff) ; `RequireAuth` (garde des routes `/admin`) ; `StatusBadge`, `ScoreBadge`, `ErrorMessage`, `ConfirmDialog`, `Modal`, `Icon`, `IconButton`, `CountUp`, `TopClientsCard` ; `home/` : les grandes sections de l'accueil (`HeroVideo`, `CourtStack`, `RacketStory`, `RacketCanvas`) |
 | `src/pages/` | Une page par route ; `pages/admin/` pour l'espace staff |
-| `src/hooks/` | `useScrollReveal` : apparition des sections au défilement |
+| `src/hooks/` | `useScrollReveal` : apparition des sections au défilement ; `useScrollProgress` : avancement du défilement dans une section ; `useSmoothScroll` : défilement fluide (Lenis) du site public |
+| `src/three/` | `racketModel.ts` : raquette de padel construite en code (three.js) ; `studio.ts` : rendu et éclairage |
 | `src/styles/` | Thème sombre et feuilles de style reprises du site d'origine (`site`, `home`, `courts`, `booking`, `about`, `contact`, `admin`) + `shop.css` (boutique) et `app.css` pour les éléments propres à cette version |
 
 Routes : le site public (`/`, `/courts`, `/shop`, `/booking`, `/about`, `/contact`) est rendu dans
@@ -234,6 +235,24 @@ l'utilisateur est envoyé vers `/admin/login`, puis ramené à la page demandée
 liens et voit les terrains en lecture seule. Dans la page Boutique, il enregistre les ventes et
 les livraisons (boutons − / +) mais ne crée ni ne modifie d'article. Ces contrôles côté navigateur
 ne servent qu'au confort : la vraie protection est faite par l'API (401 / 403).
+
+Animations de la page d'accueil (US-19) :
+
+- **Principe** : une section plus haute que l'écran contient un bloc `position: sticky`. Pendant
+  que la section défile, le bloc reste à l'écran et `useScrollProgress` écrit l'avancement (0 → 1)
+  dans la variable CSS `--p`. Les styles en déduisent les positions : aucun rendu React pendant
+  le défilement.
+- **Raquette 3D** : `RacketCanvas` lit le même avancement pour tourner la raquette, écarter ses
+  quatre pièces, puis montrer les trois modèles de la boutique. three.js est dans un fichier à
+  part, téléchargé seulement à l'approche de la section, et la scène ne se dessine que si elle
+  est visible.
+- **Réglage « moins d'animations »** du système (`prefers-reduced-motion`) ou navigateur sans
+  WebGL : la vidéo ne démarre pas seule, rien ne bouge au défilement et la section raquette
+  s'affiche à plat avec des images. Un bouton permet toujours de lire ou d'arrêter la vidéo.
+- **Fenêtres ouvertes** : quand une fiche verrouille la page (`overflow: hidden`), Lenis s'arrête
+  pour ne pas faire défiler le fond.
+- L'ordre des raquettes de l'accueil dépend du nom de leur image (`racket-silver`, `racket-lime`,
+  `racket-gold`) : si le staff change l'image d'une raquette, elle disparaît de cette section.
 
 Règles d'interface de l'espace staff (US-18) :
 
